@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Improving the Reconstruction: Live Inference — Ivan Torriani</title>
+  <meta name="description" content="A coarse version of the field built at 41fps from 15fps footage — 2.8x faster than the camera recorded — by refusing to solve anything the full pipeline solves." />
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+</head>
+<body>
+  <header class="page-header">
+    <h1>Improving the Reconstruction: Live Inference</h1>
+    <a class="back" href="../../rcsa.html">← Monocular Ego-Motion Mapping</a>
+  </header>
+
+  <main>
+    <article>
+      <p class="post-meta">December 4, 2026</p>
+
+      <p class="lede">The full pipeline described in <a href="post2.html">Rebuilding the Field from a Moving Camera</a> is accurate but slow: about 26&nbsp;seconds of GPU per 16-frame window, built after the clip is fully recorded. This page asks the opposite question — how much of that geometry survives if the field has to be built while the robot is still driving, with a frame's worth of footage buying a frame's worth of compute.</p>
+
+      <div class="link-row">
+        <a href="https://ivantorriani.github.io/rcsa/demo/cabbage_realtime.html" target="_blank" rel="noopener">Open the real-time coarse field →</a>
+      </div>
+      <p class="table-note">Six random 3-second windows, 2.2&nbsp;MB.</p>
+
+      <p>This is a different claim than the full reconstruction, and a much smaller one. The coarse field here is built at 41&nbsp;fps from 15&nbsp;fps footage, which is 2.8× faster than the camera recorded. The clip plays in the corner and the field builds beside it in step — the video is the clock, so the boxes cannot drift out of sync with the footage you are watching. A button swaps in another three seconds drawn at random from anywhere in the video — including the parked stretches and the bare soil between beds, which are labelled rather than dropped, because a demo that only runs on windows picked for it proves nothing. Nearly all of the 2.2&nbsp;MB is the six embedded clips; each scene is about 30&nbsp;KB, because a dozen cuboids do not need a plotting library.</p>
+
+      <p>What buys that speed is refusing to solve anything the full pipeline solves. The overhead camera looks straight down, so pixel-to-ground is a pure scale, and the rig's motion is the median optical-flow vector between frames. Position across and along the row is measured. <strong>Height is not measured at all</strong> — every box is the same assumed size, and the vertical axis carries no information. It is a coarse map with a drawn third axis, useful for showing that the geometry closes cheaply, not for measuring a plant.</p>
+
+      <h3>What this is for</h3>
+
+      <p>It is not a replacement for the full reconstruction — it cannot be, since it throws away the one measurement (height) that harvestability actually needs. What it demonstrates instead is that the geometry closes cheaply enough to run alongside the robot rather than after it: a live, if coarse, sense of where the rows are and where plants sit in them, available at drive speed rather than at a quarter-hour-per-clip speed.</p>
+
+      <p>For the version that does measure height, and fuses all three cameras rather than refusing to solve the problem, see <a href="post2.html">Rebuilding the Field from a Moving Camera</a>. For what the next capture should change to make either version better, see <a href="post3.html">Improving the Reconstruction: What the Next Capture Should Change</a>.</p>
+
+    </article>
+
+    <nav class="post-nav">
+      <a href="post3.html">← Improving the Reconstruction: What the Next Capture Should Change</a>
+      <span class="spacer"></span>
+    </nav>
+  </main>
+
+</body>
+</html>
