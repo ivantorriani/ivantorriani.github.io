@@ -175,11 +175,19 @@ body {
   margin-bottom: 1.6rem;
 }
 .home-header .positioning {
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   line-height: 1.78;
-  color: #333;
+  color: #1a1a1a;
   max-width: 36em;
   margin-bottom: 1.1rem;
+  text-align: justify;
+  text-justify: inter-word;
+  /* Hyphenation keeps justified lines from opening up into rivers of
+     whitespace. Requires lang="en" on <html>, which is set. The limit
+     keeps it to genuinely long words instead of breaking "di-rect". */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 8 4 3;
 }
 .home-header .positioning:last-child { margin-bottom: 0; }
 .home-header .positioning strong {
