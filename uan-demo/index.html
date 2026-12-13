@@ -104,8 +104,7 @@ function setPhase(p){
     return;
   }
   showBox('<div>'+esc(v.description)+'</div><div class="act">'+
-          (v.traversable?'identified — safe to proceed':
-                         'identified — not traversable, stopping')+'</div>');
+          (v.traversable?'traversable':'not traversable')+'</div>');
 }
 
 function load(n){
