@@ -10,15 +10,15 @@ body {
   padding: 0 1.5rem 4rem;
 }
 
-/* A white page on a light gray background, with an even shadow on every side. Phones use the full screen instead. */
+/* A white page on a white that is barely darker. The even shadow on every side is what separates them. Phones use the full screen instead. */
 @media (min-width: 701px) {
-  html { background: #f3f3f3; }
+  html { background: #fdfdfd; }
   body {
     max-width: min(808px, 100% - 5rem);
     min-height: calc(100vh - 5rem);
     margin: 2.5rem auto;
     padding: 0 3rem 4rem;
-    box-shadow: 0 0 1.6rem rgb(0 0 0 / 22%);
+    box-shadow: 0 0 1.5rem rgb(0 0 0 / 16%);
   }
 }
 
