@@ -235,13 +235,6 @@ body {
   transition: transform 0.35s ease;
 }
 .work-item:hover .work-thumb img { transform: scale(1.04); }
-.work-item .eyebrow {
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #aaa;
-  margin-bottom: 0.4rem;
-}
 .work-item h3 {
   font-size: 1.12rem;
   line-height: 1.35;

@@ -106,7 +106,6 @@ const INTRO = /(<p class="intro-text">)([\s\S]*?)(<\/p>)/;
 const ARTICLE = /(<article>)([\s\S]*?)(<\/article>)/;
 const NAV = /(<nav class="post-nav">)([\s\S]*?)(<\/nav>)/;
 const CARD = {
-  label: /(<p class="eyebrow">)([\s\S]*?)(<\/p>)/,
   title: /(<h3>)([\s\S]*?)(<\/h3>)/,
   text: /(<p class="hook">)([\s\S]*?)(<\/p>)/,
 };
@@ -194,7 +193,6 @@ async function openWork(read, path) {
   const photo = photoIn(source);
   return {
     source,
-    label: plain(part(source, CARD.label)),
     title: plain(part(source, CARD.title)),
     text: plain(part(source, CARD.text)),
     photo: photo && new URL(photo, ROOT).href,
@@ -211,7 +209,6 @@ async function changeWork(repo, path, old, entry) {
   const oldText = part(old.source, CARD.text);
 
   let card = old.source;
-  if (entry.label !== old.label) card = entry.label ? put(card, CARD.label, escape(entry.label)) : card.replace(/\s*<p class="eyebrow">[\s\S]*?<\/p>/, "");
   if (entry.title !== old.title) card = swap(put(card, CARD.title, title), `alt="${oldTitle}"`, `alt="${title}"`);
   if (oneLine(entry.text) !== old.text) card = put(card, CARD.text, text);
   if (entry.photo || !entry.keepPhoto) card = card.replace(THUMB, "");
@@ -484,7 +481,6 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
   const box = dialog(`
     <form>
       <h2>${name}</h2>
-      ${now.label ? '<label>Small line above the title <input name="label" autocomplete="off" /></label>' : ""}
       <label>Title <input name="title" autocomplete="off" required /></label>
       ${now.article ? `<div class="edit-label">${textLabel}</div>` : `<label>${textLabel} <textarea name="text" rows="${rows}" required></textarea></label>`}
       <label class="edit-photo${square ? " square" : ""}">
@@ -501,13 +497,12 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
   const drop = box.querySelector(".edit-photo");
   const remove = box.querySelector(".edit-remove");
   const say = (text) => { box.querySelector(".edit-status").textContent = text; };
-  const { label, title, text, photo } = form.elements;
+  const { title, text, photo } = form.elements;
   const writing = now.article && writingBox(now.article, now.base);
   if (writing) {
     box.classList.add("wide");
     box.querySelector(".edit-label").after(writing);
   }
-  if (label) label.value = now.label;
   title.value = now.title ?? "";
   if (text) text.value = now.text ?? "";
   let kept = now.photo;
@@ -533,7 +528,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
   };
 
   // Closing the window keeps what was written. Leaving the page asks first.
-  const contents = () => JSON.stringify([label?.value, title.value, writing ? written(writing) : text.value, photo.files.length, kept]);
+  const contents = () => JSON.stringify([title.value, writing ? written(writing) : text.value, photo.files.length, kept]);
   let published = contents();
   const changed = () => contents() !== published;
   box.querySelector("[data-cancel]").onclick = () => box.close();
@@ -554,7 +549,6 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     try {
       say("Publishing…");
       const { message, change } = send({
-        label: label && oneLine(label.value),
         title: oneLine(title.value),
         text: !writing ? text.value : written(writing) === original ? now.article : written(writing),
         photo: photo.files.length ? await shrink(photo.files[0], longest) : null,
