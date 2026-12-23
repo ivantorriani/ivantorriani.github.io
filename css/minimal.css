@@ -10,6 +10,18 @@ body {
   padding: 0 1.5rem 4rem;
 }
 
+/* A white page on a light gray background, with an even shadow on every side. Phones use the full screen instead. */
+@media (min-width: 701px) {
+  html { background: #f3f3f3; }
+  body {
+    max-width: min(808px, 100% - 5rem);
+    min-height: calc(100vh - 5rem);
+    margin: 2.5rem auto;
+    padding: 0 3rem 4rem;
+    box-shadow: 0 0 1.6rem rgb(0 0 0 / 22%);
+  }
+}
+
 /* Header */
 .page-header {
   padding: 3rem 0 2.5rem;
