@@ -33,6 +33,7 @@ body {
   text-decoration: none;
 }
 .page-header a.back:hover { color: #111; }
+.page-header a.back.arrow { font-size: 1.3rem; color: #111; }
 
 /* Sections */
 .section {

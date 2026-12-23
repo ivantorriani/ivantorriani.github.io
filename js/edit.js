@@ -71,12 +71,11 @@ const postPage = (path, { title, text }, photo, page, previous) => `${head(path,
 <body>
   <header class="page-header">
     <h1>${escape(title)}</h1>
-    <a class="back" href="${up(path)}${page.path}">← ${page.title}</a>
+    <a class="back arrow" href="${up(path)}${page.path}" aria-label="Back to ${page.title}">←</a>
   </header>
 
   <main>
     <article>
-      <p class="post-meta">${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>
 ${photo ? `      <figure class="post-photo">
         <img src="${up(path)}${photo}" alt="${escape(title)}" />
       </figure>
