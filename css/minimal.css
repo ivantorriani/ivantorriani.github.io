@@ -365,6 +365,9 @@ figcaption {
 }
 figure svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 
+/* The photo at the top of a post: a small square cut from the middle, whatever its shape */
+.post-photo img { width: 18rem; aspect-ratio: 1; object-fit: cover; }
+
 /* Legacy per-post gallery */
 .post-gallery { margin-top: 3rem; }
 .post-gallery h3 {

@@ -77,7 +77,7 @@ const postPage = (path, { title, text }, photo, page, previous) => `${head(path,
   <main>
     <article>
       <p class="post-meta">${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>
-${photo ? `      <figure>
+${photo ? `      <figure class="post-photo">
         <img src="${up(path)}${photo}" alt="${escape(title)}" />
       </figure>
 ` : ""}${paragraphs(text)}
@@ -291,13 +291,13 @@ async function open({ salt, iv, data }, password) {
   return new TextDecoder().decode(text);
 }
 
-function addButton(label, { name, textLabel, rows, longest, add }) {
+function addButton(label, { name, textLabel, rows, longest, square, add }) {
   const box = dialog(`
     <form>
       <h2>${name}</h2>
       <label>Title <input name="title" autocomplete="off" required /></label>
       <label>${textLabel} <textarea name="text" rows="${rows}" required></textarea></label>
-      <label class="edit-photo">
+      <label class="edit-photo${square ? " square" : ""}">
         <input name="photo" type="file" accept="image/*" />
         <img alt="" hidden />
         <span>Drop a photo here, or click to choose one (optional)</span>
@@ -388,7 +388,7 @@ style.onload = () => {
   for (const label of document.querySelectorAll(".section-label")) {
     const section = label.textContent.trim();
     if (section === "Selected Work") addButton(label, { name: "New entry", textLabel: "Description", rows: 5, longest: 800, add: addWork });
-    if (section === "Posts") addButton(label, { name: "New post", textLabel: "Writing", rows: 14, longest: 1600, add: (repo, entry) => addPost(repo, entry, pagePath) });
+    if (section === "Posts") addButton(label, { name: "New post", textLabel: "Writing", rows: 14, longest: 1600, square: true, add: (repo, entry) => addPost(repo, entry, pagePath) });
   }
 };
 document.head.append(style);
