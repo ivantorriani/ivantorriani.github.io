@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How It's Built — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>How It's Built</h1>
+    <a class="back arrow" href="../../albummer.html" aria-label="Back to albummer: Letterboxd for Music">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/albummer/how-its-built.jpg" alt="Square from a 'Crazy Quilt'" />
+      </figure>
+      <p>The web app uses Next.js, React, and TypeScript, and the mobile app uses Expo and React Native. Everything is stored in SQLite. It has 17 web pages, 14 mobile screens, and 33 tables. The recommendations are written in Python with no outside libraries, because with only about 370 items, loading NumPy takes longer than doing the math.</p>
+      <p>The daily pairings are made ahead of time on a schedule. The website only reads them, so two people opening the page at midnight can't cause a problem. Each pairing also saves which version of the settings made it, so I can tell old results from new ones after I change something.</p>
+      <p>The strangest bug was with the sound data. The database sometimes returned it at an address in memory where reading it as decimals gives you garbage, and there was no error. Now I copy it before I read it.</p>
+      <p>It is a working prototype. Comments and likes aren't finished, and charts, notifications, artist pages, and data export aren't built yet. Charts also need a lot more ratings before they mean anything.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/albummer/because-you-listened-to.html">← Because You Listened To</a>
+      <span class="spacer"></span>
+    </nav>
+  </main>
+
+</body>
+</html>

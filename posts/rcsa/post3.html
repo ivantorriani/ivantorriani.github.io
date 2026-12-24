@@ -4,121 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Improving the Reconstruction: What the Next Capture Should Change — Ivan Torriani</title>
-  <meta name="description" content="The pipeline is about as far as this footage allows, and what limits it now was decided when the cameras were bolted on. A case for camera overlap, stereo depth, hardware sync and calibration, made with the numbers the project measured rather than in the abstract." />
   <link rel="stylesheet" href="../../css/minimal.css" />
   <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
 </head>
 <body>
   <header class="page-header">
     <h1>Improving the Reconstruction: What the Next Capture Should Change</h1>
-    <a class="back" href="../../rcsa.html">← 3D Reconstruction Based Machine Perception for Precision Agriculture Harvesting</a>
+    <a class="back arrow" href="../../rcsa.html" aria-label="Back to Computer Vision for Autonomous Fertilization">←</a>
   </header>
 
   <main>
     <article>
-      <p class="post-meta">October 24, 2026</p>
-
-      <p class="lede">Everything below is addressed to the next capture, not the code. The pipeline has been pushed about as far as this footage allows, and most of what limits it now was decided when the cameras were bolted on and the record button was pressed. The useful question is no longer "what else can the solver do" but "what should the rig look like next time" — and each recommendation here is tied to a number this project actually measured, so the cost of the current arrangement is visible rather than asserted.</p>
-
-      <h3>What it costs to have no overlap</h3>
-
-      <p>The three cameras share no field of view. Cam1 and cam2 point roughly opposite ways at ground level and cam3 looks straight down, so a cabbage seen from the side and the same cabbage seen from above have no common surface. That single fact is responsible for most of the pipeline's complexity and all of its remaining error.</p>
-
-      <p>Because nothing can be triangulated between cameras, registration has to come from the robot's motion instead — the hand-eye problem, solved in <code>rig_solve.py</code>. It works, and the physical checks confirm it: the two ground cameras' recovered optical axes come out 175° apart, which is to say the solver worked out they face opposite ways without ever being told the rig's layout. But it is weakly conditioned, and the weakness shows up exactly where it hurts:</p>
-
-      <div class="table-wrap">
-        <table class="results-table">
-          <thead>
-            <tr><th>Quantity</th><th>Measured</th><th>What it means</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Registration residual</td><td class="num">0.11–0.14</td><td>How far a ground camera's plants sit from the nadir camera's</td></tr>
-            <tr><td>Plant spacing in the bed</td><td class="num">0.09–0.12</td><td>Plants are closer together than the registration error</td></tr>
-            <tr><td>Rotation conditioning <code>cond_t</code></td><td class="num">0.09–0.12</td><td>Against a failure threshold of 0.04 — usable, not comfortable</td></tr>
-            <tr><td>180° branch flips</td><td class="num">20% of resamples</td><td>cam2's rotation has a discrete ambiguity the motion cannot settle</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>The first two rows are the whole story. The transform places a ground camera's view of a plant within about one plant's width of where the nadir camera puts it — but the plants are spaced closer than that, so matching a cam1 plant to a cam3 plant picks the neighbour about as often as the plant. Of 190 plants in the fused field, only a handful are confidently seen by two cameras. <strong>The per-plant fusion that was the entire point of having three cameras does not survive its own error bars</strong>, and no amount of further solving fixes it, because the information was never captured.</p>
-
-      <h3>1. Give the cameras overlapping views</h3>
-
-      <p>This is the single highest-value change and it costs nothing but a bracket. Angle the two ground cameras forward and inward, perhaps 30–45° off their current axes, so that each one's field of view clips the strip of bed the nadir camera is looking at. A shared strip only needs to be a fraction of each frame.</p>
-
-      <p>With overlap, a plant seen from the side and from above becomes one observation of one object, and registration stops being an inference from motion and becomes a direct measurement. The residual that currently sits at 0.11–0.14 would be set by feature-matching accuracy, which is pixel-scale — one to two orders of magnitude better, and comfortably below the plant spacing that currently blocks correspondence. The entire 838-line hand-eye solve becomes optional.</p>
-
-      <p>Keeping one camera nadir is still right: it is the only view that sees the field <em>as a field</em>, and it is what makes the row structure legible. The change is to stop having the other two look away from it.</p>
-
-      <h3>2. Add a stereo pair</h3>
-
-      <p>Everything this pipeline produces is unitless. Monocular reconstruction fixes shape but not size, so each camera's scale is arbitrary and only the <em>ratio</em> between cameras is recoverable — and even that drifts, because monocular scale executes a slow random walk along the trajectory. The measured disagreement between hand-eye's scale and a direct trajectory fit was 7% on cam1.</p>
-
-      <p>A stereo pair with a known baseline fixes this at the source. Depth becomes metric per frame, with no drift to accumulate and no scale to solve for. Three specific problems disappear:</p>
-
-      <ul class="spec-list">
-        <li><span class="k">Unitless output</span><span class="v">The <code>SCALE</code> constant in <code>lift_boxes.py</code> exists only because nothing in the footage records real size. Stereo makes plant dimensions millimetres directly.</span></li>
-        <li><span class="k">The parked-camera trap</span><span class="v">Motion-based depth needs motion. A stationary camera produces a reconstruction that looks cleaner than a moving one, because the network falls back on its monocular prior — it is not triangulated and cannot be stitched, which is why stationary stretches are currently discarded rather than used. Stereo works perfectly well parked.</span></li>
-        <li><span class="k">Scale drift between cameras</span><span class="v">Stops being a quantity that has to be estimated at all.</span></li>
-      </ul>
-
-      <p>For 640×480 sensors working at roughly half a metre to a metre from the canopy, a baseline around 8–12&nbsp;cm is the usual trade: wide enough for depth resolution at working distance, narrow enough that the two views still overlap heavily on a close, self-similar subject.</p>
-
-      <h3>3. Trigger the cameras in hardware</h3>
-
-      <p>The three clips were started by hand. The evidence is in the frame counts — cabbage is 4578 / 4571 / 4561, broccoli 4963 / 4962 / 4953 — with cam3 always shortest and cam1 always longest, which is what three webcams started and stopped by a person look like.</p>
-
-      <p>Recovering that offset took an entire script. <code>clip_sync.py</code> correlates per-frame optical-flow magnitude across cameras that share no imagery, because the robot's stop-and-go burst pattern is the only signal common to all three. It works to about a frame, which is not good enough to fuse geometry on, so <code>rig_solve.py</code> then refines the offset as a continuous parameter. On the real pairs that refinement improved the fit by 0–1%: the offset is weakly identified, and the pipeline ends up trusting the correlation estimate anyway.</p>
-
-      <p>A hardware trigger, or even a common timecode, deletes <code>clip_sync.py</code> outright and removes a free parameter from the rig solve. This is the cheapest item on the list by engineering effort and it removes a whole class of error.</p>
-
-      <h3>4. Calibrate the rig once, with a target</h3>
-
-      <p>Ten minutes with a checkerboard would replace a large fraction of this codebase. Intrinsics per camera and extrinsics between them, measured directly, would make redundant:</p>
-
-      <ul>
-        <li>the hand-eye solve in <code>rig_solve.py</code>, including its conditioning gates, its bootstrap branch-flip diagnostics, and its time-offset refinement;</li>
-        <li>the soil-plane tilt correction in <code>fuse.py</code>, which exists only because hand-eye's two tilt components ride on a near-singular (I − R<sub>A</sub>) at one degree of rotation and cannot be trusted;</li>
-        <li>the trajectory-alignment scale fit, for the same reason.</li>
-      </ul>
-
-      <p>All three are inferences standing in for a measurement nobody took. They are reasonable inferences — the self-test recovers a known transform to 1.5° and 0.4% on scale — but a calibration target beats them and never has a bad day.</p>
-
-      <h3>5. Put a known length in the frame</h3>
-
-      <p>Short of stereo, a single real measurement converts the whole model to real units: the nadir camera's height above the soil, or a fiducial of known size left in shot at the start of a run. One number, recorded once per capture, and every plant dimension becomes metric. This is the least effort for the most immediately useful change, since "how big is this cabbage" is the question the harvestability goal actually needs answered.</p>
-
-      <h3>6. Drive at a constant speed</h3>
-
-      <p>The robot moves in bursts, and it makes the footage much harder to use than it needs to be. Keyframes have to be chosen on measured drift rather than at fixed intervals, because some one-second gaps are pixel-identical and others change the frame almost completely. On cam3 the median gap between keyframes is 0.134&nbsp;s against a mean of 0.49&nbsp;s — the spread that uneven spacing produces is what broke the rig solve's pose pairing until it was reworked to pair in time rather than by sample index.</p>
-
-      <p>A steady crawl would make keyframe selection trivial, give every consecutive pair a comparable triangulation baseline, and remove the stationary stretches that have to be detected and dropped.</p>
-
-      <h3>7. Resolution, shutter and lighting</h3>
-
-      <p>640×480 is the floor for this kind of work, and a cabbage canopy is a self-similar repeated texture — the same problem the NSF snap-bean reconstruction work describes. More pixels on the plant directly improves both depth and detection. A global shutter matters because the camera is moving on a vibrating chassis; rolling-shutter skew is a systematic distortion that no amount of downstream solving can remove. Consistent lighting, or capture in overcast conditions, reduces the specular variation that makes matching across frames harder than it should be.</p>
-
-      <h3>What is worth doing without new footage</h3>
-
-      <p>Three things could still be improved in software on the existing clips, though none of them lift the ceiling the way overlap would:</p>
-
-      <div class="limitations">
-        <ul>
-          <li><strong>Keep every track segment.</strong> When reconstruction breaks track it currently keeps only the largest segment and discards the rest. Hand-eye constraints are valid <em>within</em> a segment, so the discarded ones could still contribute to the rig solve even though they sit in unrelated coordinate frames. cam1's whole-clip run threw away everything outside a 52-second window.</li>
-          <li><strong>Register on plants instead of pixels.</strong> The cameras share no matchable <em>texture</em>, but they do observe the same <em>objects</em>. Aligning cam1's detected plant positions to cam3's as a 2D point-set registration in the ground plane is a correspondence that does not need shared imagery. It is the most promising route to fixing cross-camera matching without touching the rig.</li>
-          <li><strong>Per-camera confidence floors.</strong> The ground cameras produce most of the junk — the height trim removes 20.8% of cam2's points and 11.4% of cam1's against 1.9% of cam3's. A stricter depth-confidence threshold for the ground cameras specifically would be more principled than trimming on height after the fact.</li>
-        </ul>
-      </div>
-
-      <h3>If only one thing changes</h3>
-
-      <p>Angle the ground cameras so they overlap the nadir camera's view. It costs a bracket, it needs no new hardware, and it converts the hardest part of this problem from an inference into a measurement. Everything else on this page is an improvement; that one is a change of kind.</p>
-
+      <figure class="post-photo">
+        <img src="../../photos/rcsa/post3.jpg" alt="Kelmscott Manor: From the Orchard, by Frederick H. Evans" />
+      </figure>
+      <p>I've pushed this footage about as far as it goes. Most of what limits the reconstruction now was decided when the cameras were bolted on, so this post is about what I would change on the robot next time.</p>
+      <p>The biggest problem is that the cameras don't overlap. I can work out where they sit relative to each other from the robot's motion, but the error is 0.11 to 0.14 and the plants are only 0.09 to 0.12 apart. So when I match a plant from a ground camera to the same plant from above, I get its neighbor about as often as the plant itself. Out of 190 plants, only a handful are confidently seen by two cameras. Angling the two ground cameras in by 30 to 45 degrees, so they see the strip the top camera sees, would fix this. It only costs a bracket.</p>
+      <p>A stereo pair would help too. Right now nothing has real units, and the scale drifts as the robot drives. Two cameras a known distance apart, around 8 to 12 cm, would give real distances in every frame, even when the robot is parked. If that isn't possible, one object of a known size in the shot would be enough to convert everything.</p>
+      <p>The rest is simple. Start the cameras with a hardware trigger, because starting them by hand left the clips out of sync. Spend ten minutes calibrating with a checkerboard, which would replace a lot of my code. Drive at a constant speed. Use a higher resolution than 640 by 480, a global shutter, and steady light.</p>
+      <p>There are a few things I can still improve without new footage. I can keep the parts of the track I currently throw away, match the cameras by plant positions instead of by pixels, and be stricter about the points from the ground cameras, since most of the junk comes from them.</p>
+      <p>If I could only change one thing, it would be the overlap.</p>
     </article>
-
     <nav class="post-nav">
-      <a href="post2.html">← Rebuilding the Field from a Moving Camera</a>
-      <a href="post4.html">Improving the Reconstruction: Live Inference →</a>
+      <a href="../../posts/rcsa/post2.html">← Rebuilding the Field from a Moving Camera</a>
+      <span class="spacer"></span>
+      <a href="../../posts/rcsa/post4.html">Improving the Reconstruction: Live Inference →</a>
     </nav>
   </main>
 

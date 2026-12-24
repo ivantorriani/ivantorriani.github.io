@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How the Sprayer Decides — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>How the Sprayer Decides</h1>
+    <a class="back arrow" href="../../tsmg-2026.html" aria-label="Back to Depth-Guided Precision Fertilization">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/tsmg-2026/how-the-sprayer-decides.jpg" alt="Moonrise, by George Inness" />
+      </figure>
+      <p>I worked on this as an AI/ML research intern in the Cal Poly CS department from September 2025 to May 2026.</p>
+      <p>Every frame from the camera goes through two models. MiDaS estimates depth, which helps separate the plants from the background, and a YOLOv8 model that I trained finds the canopy. I tried more than 10 YOLO variants on a dataset of over 1,000 images, and got a 30% improvement in mAP.</p>
+      <p>Then the frame is split into three zones, one for each nozzle. If plants cover more than 25% of a zone, that nozzle turns on.</p>
+      <p>I didn't try to aim at individual plants, because the hardware isn't that precise. Zones are more forgiving. The detector can miss half of a plant and the right nozzle will still fire.</p>
+      <p>There are still things to fix. A zone that sits right around 25% will flicker on and off. The boxes around the plants also make the coverage look bigger than it is. I'm still collecting results on how often the right nozzle fires in the field.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/cvf_blogs/post4.html">← Setup Training Environment + Future Training</a>
+      <span class="spacer"></span>
+      <a href="../../posts/tsmg-2026/getting-distance-from-one-camera.html">Getting Distance from One Camera →</a>
+    </nav>
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demos and Links — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Demos and Links</h1>
+    <a class="back arrow" href="../../rcsa.html" aria-label="Back to Computer Vision for Autonomous Fertilization">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/rcsa/demos-and-links.jpg" alt="Chapan or Khalat (Man's Outer Robe)" />
+      </figure>
+      <p>There is a <a href="https://ivantorriani.github.io/rcsa/">project page</a> for this work, and the code is <a href="https://github.com/ivantorriani/rcsa">on GitHub</a>.</p>
+      <p>These are the fields you can open in the browser: <a href="https://ivantorriani.github.io/rcsa/demo/cabbage_cam3_boxes.html">the cabbage bed with 93 plant boxes</a> (5 MB), <a href="https://ivantorriani.github.io/rcsa/demo/cabbage_cam3.html">the same bed with the point cloud</a> (12 MB), and <a href="https://ivantorriani.github.io/rcsa/demo/cabbage_realtime.html">the live version</a> (2.2 MB).</p>
+      <p>The footage comes from a <a href="https://farm-ng.com/">farm-ng AMIGA</a> robot. The reconstruction uses <a href="https://github.com/facebookresearch/vggt">VGGT</a>, which I picked over <a href="https://github.com/naver/dust3r">DUSt3R</a> and <a href="https://github.com/naver/mast3r">MASt3R</a> because it solves a whole group of frames at once instead of pairs. The plants are found with YOLOE from <a href="https://github.com/ultralytics/ultralytics">Ultralytics</a>. I also use <a href="https://github.com/isl-org/Open3D">Open3D</a> for the point clouds, <a href="https://plotly.com/python/">Plotly</a> for the viewer, and <a href="https://github.com/ml-explore/mlx">MLX</a> to run the vision-language models on my Mac.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/rcsa/post4.html">← Improving the Reconstruction: Live Inference</a>
+      <span class="spacer"></span>
+    </nav>
+  </main>
+
+</body>
+</html>

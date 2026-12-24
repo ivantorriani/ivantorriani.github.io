@@ -3,23 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Reconstruction Based Machine Perception for Precision Agriculture Harvesting (RCSA) — Ivan Torriani</title>
-  <meta name="description" content="Recovering camera pose and scene depth from a ground robot's own motion — no stereo overlap, no LiDAR — into an object-level 3D map, with a vision-language baseline on crop stage alongside it." />
+  <title>Computer Vision for Autonomous Fertilization — Ivan Torriani</title>
+  <meta name="description" content="Developing cheaper precision-agriculture software using computer perception for local farmers. We are combining 3D reconstruction with monocular depth to gain enough information about broccoli, cabbage, and peppers to determine harvestability on autonomous machines." />
   <link rel="stylesheet" href="css/minimal.css" />
-  <link rel="icon" href="/icon_2.png" type="image/x-icon" />
+  <link rel="icon" href="icon_2.png" type="image/x-icon" />
 </head>
 <body>
 
   <header class="page-header">
-    <h1>3D Reconstruction Based Machine Perception for Precision Agriculture Harvesting</h1>
+    <h1>Computer Vision for Autonomous Fertilization</h1>
     <a class="back" href="index.html">← Ivan Torriani</a>
   </header>
 
   <main>
 
     <div class="section">
-      <p class="update-note">Last updated 12/12/26 — live inference post added</p>
-      <p class="intro-text">A mobile robot that wants to act on its surroundings needs two things from its cameras: where it has been, and what is where. This one — a farm-ng AMIGA driven down rows of cabbage, broccoli and peppers — gets both out of a single moving sensor, with no stereo baseline, no LiDAR and no external positioning, and lands on an object-level 3D map of the row it just drove with one box around each of the 93 plants in it. The navigation problems underneath are the ordinary ones: keyframing, pose estimation, accumulated drift, degenerate motion, and scale. The posts below cover the two tracks in the order they were built — a vision-language baseline on crop and growth stage, then the reconstruction that caught it identifying the wrong crop. Everything runs locally on an Apple M4 with 16GB and no NVIDIA GPU.</p>
+      <p class="intro-text">Developing cheaper precision-agriculture software using computer perception for local farmers. We are combining 3D reconstruction with monocular depth to gain enough information about broccoli, cabbage, and peppers to determine harvestability on autonomous machines.</p>
     </div>
 
     <div class="section">
@@ -29,36 +28,7 @@
         <li><a href="posts/rcsa/post2.html">Rebuilding the Field from a Moving Camera</a></li>
         <li><a href="posts/rcsa/post3.html">Improving the Reconstruction: What the Next Capture Should Change</a></li>
         <li><a href="posts/rcsa/post4.html">Improving the Reconstruction: Live Inference</a></li>
-      </ul>
-    </div>
-
-    <div class="section">
-      <p class="section-label">Field Demos</p>
-      <a class="gh-link" href="https://ivantorriani.github.io/rcsa/" target="_blank" rel="noopener">Project Page</a>
-      <table class="model-table">
-        <thead>
-          <tr><th>Reconstruction</th><th>Contents</th><th>Size</th><th>Open</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>cabbage, cam3</td><td>93 plant boxes</td><td>5mb</td><td><a href="https://ivantorriani.github.io/rcsa/demo/cabbage_cam3_boxes.html" target="_blank" rel="noopener">link</a></td></tr>
-          <tr><td>cabbage, cam3</td><td>boxes + point cloud</td><td>12mb</td><td><a href="https://ivantorriani.github.io/rcsa/demo/cabbage_cam3.html" target="_blank" rel="noopener">link</a></td></tr>
-          <tr><td>cabbage, real-time</td><td>coarse live field</td><td>2.2mb</td><td><a href="https://ivantorriani.github.io/rcsa/demo/cabbage_realtime.html" target="_blank" rel="noopener">link</a></td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="section">
-      <p class="section-label">Links</p>
-      <a class="gh-link" href="https://github.com/ivantorriani/rcsa" target="_blank" rel="noopener">GitHub Repo</a>
-      <ul class="link-list">
-        <li><a href="https://farm-ng.com/" target="_blank" rel="noopener">farm-ng AMIGA — the platform the footage comes from</a></li>
-        <li><a href="https://github.com/facebookresearch/vggt" target="_blank" rel="noopener">VGGT — pose, depth and point maps in one pass</a></li>
-        <li><a href="https://github.com/naver/dust3r" target="_blank" rel="noopener">DUSt3R — the pairwise approach VGGT was chosen over</a></li>
-        <li><a href="https://github.com/naver/mast3r" target="_blank" rel="noopener">MASt3R — the matching-first successor to DUSt3R</a></li>
-        <li><a href="https://github.com/ultralytics/ultralytics" target="_blank" rel="noopener">Ultralytics — YOLOE, open-vocabulary detection by text prompt</a></li>
-        <li><a href="https://github.com/isl-org/Open3D" target="_blank" rel="noopener">Open3D — plane fitting, downsampling, clustering</a></li>
-        <li><a href="https://plotly.com/python/" target="_blank" rel="noopener">Plotly — the self-contained HTML viewer</a></li>
-        <li><a href="https://github.com/ml-explore/mlx" target="_blank" rel="noopener">MLX — Apple-silicon runtime behind the VLM track</a></li>
+        <li><a href="posts/rcsa/demos-and-links.html">Demos and Links</a></li>
       </ul>
     </div>
 

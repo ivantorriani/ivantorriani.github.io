@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo and Paper — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Demo and Paper</h1>
+    <a class="back arrow" href="../../unknown-area-navigation.html" aria-label="Back to Autonomous Navigation in Unknown Areas">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/unknown-area-navigation/demo-and-paper.jpg" alt="New York from the Shelton, by Alfred Stieglitz" />
+      </figure>
+      <p>This is the full system running, from detecting an object to asking the model to moving with AprilTags.</p>
+      <p><video controls preload="metadata" playsinline><source src="../../assets/uan/demo.mp4" type="video/mp4" /></video></p>
+      <p>There is also <a href="../../uan-demo/">a demo you can click through</a>. It has 206 dashcam clips from the Lost and Found and RoadObstacle21 datasets. When the model can't tell what an object is, the car drives closer and asks again. That happens in 49 of the clips.</p>
+      <p>The work was published in the CS+AI Journal of Computer Science at Cal Poly. You can <a href="../../assets/uan/paper.pdf">read the paper here</a>, and CSAI is <a href="https://github.com/calpoly-csai">on GitHub</a>.</p>
+      <p>There are some limits. We tested each part separately, so the numbers in these posts are for the parts and not for the whole system. Nine scenes are enough to see how the models fail, but not enough to say which one is best. We designed our own detection model but haven't trained it yet, and the later phases are still in progress.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/unknown-area-navigation/choosing-a-model-to-judge-the-scene.html">← Choosing a Model to Judge the Scene</a>
+      <span class="spacer"></span>
+    </nav>
+  </main>
+
+</body>
+</html>

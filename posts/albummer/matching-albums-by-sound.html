@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matching Albums by Sound — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Matching Albums by Sound</h1>
+    <a class="back arrow" href="../../albummer.html" aria-label="Back to albummer: Letterboxd for Music">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/albummer/matching-albums-by-sound.jpg" alt="Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series &quot;Thirty-Six Views of Mount Fuji (Fugaku sanjūrokkei)&quot;, by Katsushika Hokusai" />
+      </figure>
+      <p>The second system finds albums that sound alike. I take a 30 second preview of each album's best known song from Deezer and run it through a model called Discogs-EffNet, which turns the sound into a list of 1,280 numbers. Albums with similar numbers sound similar.</p>
+      <p>Before this I compared albums by their write-ups, and it looked like it was working. Then I noticed it was matching albums because both descriptions said things like "sixth studio album" and "Grammy Awards". It was comparing the writing and not the music, so I took it out.</p>
+      <p>The closest match isn't always the best one to show, though. I give a small boost to popular albums, because most people would rather get a great record that is a little less similar than an obscure one that is slightly closer.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/albummer/the-daily-pairing.html">← The Daily Pairing</a>
+      <span class="spacer"></span>
+      <a href="../../posts/albummer/because-you-listened-to.html">Because You Listened To →</a>
+    </nav>
+  </main>
+
+</body>
+</html>

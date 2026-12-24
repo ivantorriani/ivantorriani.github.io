@@ -7,17 +7,18 @@
   <link rel="stylesheet" href="../css/minimal.css" />
   <link rel="icon" href="../icon_2.png" type="image/x-icon" />
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
-
 </head>
 <body>
   <header class="page-header">
     <h1>Finishing up Embeddings, Attention Mechanisms</h1>
-    <a class="back" href="../llm-blog.html">← LLM Blog</a>
+    <a class="back arrow" href="../llm-blog.html" aria-label="Back to Building a Language Model From Scratch">←</a>
   </header>
 
   <main>
     <article>
-      <p class="post-meta">July 25, 2025</p>
+      <figure class="post-photo">
+        <img src="../photos/llm-blog/post4.jpg" alt="Georgia O'Keeffe, by Alfred Stieglitz" />
+      </figure>
     <p>
 After the sliding windows concept, not much else happens. We use a formal dataset creator with <code> torch </code> and then load it into a dataset loader that we talked about earlier. There were a couple important ideas on how to adjust the hyperparameters of <code> num_workers </code> and <code> batch_size </code> when dealing with larger amounts of data, but besides that a lot off customary stuff. 
 </p>
@@ -80,27 +81,18 @@ Attention mechanisms solve this problem by shifting the vectors of words based o
 Today, I’m going to try and get through chapter 3. I’m also going to do some more neetcode problems on trees I’m having trouble. I have to pay the FEE, every day. Some work is fun some work is not it doesn’t matter, I have to do both. I'm also going to do some reaching out -- I underestimate the skill of just cold emailing for oppurtunity, so much of what I have is from just reaching out. I need to do that in mass. 
 </p>
 
-    </article>
-
-
-    <section class="post-gallery">
-      <h3>Photos for This Post</h3>
-      <div class="post-gallery-grid">
-        <img src="../photos/6-25/strides.png" alt="Strides — Finishing up Embeddings, Attention Mechanisms">
-        <img src="../photos/6-25/strides_again.png" alt="Strides again — Finishing up Embeddings, Attention Mechanisms">
-        <img src="../photos/6-25/embedding-visualized.png" alt="Embedding visualized — Finishing up Embeddings, Attention Mechanisms">
-        <img src="../photos/6-25/full-scope.png" alt="Full scope — Finishing up Embeddings, Attention Mechanisms">
     
-
-
-      </div>
-    </section>
+      <p><img src="../photos/6-25/strides.png" alt="Strides" /></p>
+      <p><img src="../photos/6-25/strides_again.png" alt="Strides again" /></p>
+      <p><img src="../photos/6-25/embedding-visualized.png" alt="Embedding visualized" /></p>
+      <p><img src="../photos/6-25/full-scope.png" alt="Full scope" /></p>
+    </article>
     <nav class="post-nav">
-      <a href="post3.html">← Understanding Embeddings, Encoding, Decoding (Simple / Byte)</a>
-      <a href="post5.html">Mathematics of Attention Mechanisms →</a>
+      <a href="../posts/post3.html">← Understanding Embeddings, Encoding, Decoding (Simple / Byte)</a>
+      <span class="spacer"></span>
+      <a href="../posts/post5.html">Mathematics of Attention Mechanisms →</a>
     </nav>
   </main>
-
 
 </body>
 </html>

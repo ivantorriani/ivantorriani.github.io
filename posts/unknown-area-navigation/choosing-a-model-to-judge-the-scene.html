@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choosing a Model to Judge the Scene — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Choosing a Model to Judge the Scene</h1>
+    <a class="back arrow" href="../../unknown-area-navigation.html" aria-label="Back to Autonomous Navigation in Unknown Areas">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/unknown-area-navigation/choosing-a-model-to-judge-the-scene.jpg" alt="Paris Street; Rainy Day, by Gustave Caillebotte" />
+      </figure>
+      <p>Once an unknown object is confirmed, a vision-language model decides if the road is passable. It describes the scene, says yes or no, and explains why. We tried six models, four running locally and two through an API.</p>
+      <p>The local ones were Qwen2-VL-7B, LLaVA-1.5-7B, Moondream2, and InternVL2-2B. They took between 10 and 30 minutes or more per image on a CPU, and the APIs took a few seconds. For a system that decides if a car can keep moving, that rules out running locally without a GPU. It also means the car needs a connection.</p>
+      <p>We tested the two API models on nine scenes. GPT-4.1-nano got 8 of 9 and Gemini 2.5 Flash Lite got 7 of 9, both in about 1.9 seconds.</p>
+      <p>The mistakes were more interesting than the scores. Gemini said it was fine to drive past a person in a morph suit standing next to a novelty pedestrian sign, and it refused to cross a bridge because it had graffiti on it. GPT refused a clear road because a hitchhiker was standing there. Both got the obvious ones right, like a fallen tree, a flooded road, and animals in the road. Most of the trouble came from people acting in unusual ways.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/unknown-area-navigation/detecting-what-the-model-doesnt-know.html">← Detecting What the Model Doesn't Know</a>
+      <span class="spacer"></span>
+      <a href="../../posts/unknown-area-navigation/demo-and-paper.html">Demo and Paper →</a>
+    </nav>
+  </main>
+
+</body>
+</html>

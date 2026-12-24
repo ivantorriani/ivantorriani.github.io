@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detecting What the Model Doesn't Know — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Detecting What the Model Doesn't Know</h1>
+    <a class="back arrow" href="../../unknown-area-navigation.html" aria-label="Back to Autonomous Navigation in Unknown Areas">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/unknown-area-navigation/detecting-what-the-model-doesnt-know.jpg" alt="A Wet Day on the Boulevard, Paris, by Alfred Stieglitz" />
+      </figure>
+      <p>We built three ways to detect unknown objects and tested them the same way. We used five known objects (scissors, a phone, a fork, a knife, and a cup) and five unknown ones (a thermometer, a lighter, chapstick, keys, and an inhaler). Each one was shown three times, so every approach got 30 trials.</p>
+      <p>The best one was the simplest. YOLO-World with a confidence threshold got 93.3% accuracy. If it sees something but is less than 50% sure what it is, we call the object unknown.</p>
+      <p>The second one ran two models, YOLO-World and NanoOWL, and needed both to agree. It got 80%. When one model missed something, the whole system missed it.</p>
+      <p>The third one looked for changes in color and got 53.3%. It missed 13 of the 15 unknown objects. That is the worst kind of mistake here. A false alarm only wastes a query, but a miss means driving into something the car doesn't understand.</p>
+      <p>It took four versions to get there. After each one we looked at where it failed, changed something, and ran the same 30 trials again.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/unknown-area-navigation/why-self-driving-fails-in-unknown-areas.html">← Why Self-Driving Fails in Unknown Areas</a>
+      <span class="spacer"></span>
+      <a href="../../posts/unknown-area-navigation/choosing-a-model-to-judge-the-scene.html">Choosing a Model to Judge the Scene →</a>
+    </nav>
+  </main>
+
+</body>
+</html>

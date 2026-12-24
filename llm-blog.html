@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Building a Language Model From Scratch — Ivan Torriani</title>
+  <meta name="description" content="A 150M-parameter transformer that I built from scratch, following the paper Attention Is All You Need. The posts go from my first PyTorch notes to training the models and looking at what they write." />
   <link rel="stylesheet" href="css/minimal.css" />
-  <link rel="icon" href="/icon_2.png" type="image/x-icon" />
+  <link rel="icon" href="icon_2.png" type="image/x-icon" />
 </head>
 <body>
 
@@ -17,8 +18,7 @@
   <main>
 
     <div class="section">
-      <p class="update-note">Last updated 8/19/25 — xperyv4 posted</p>
-      <p class="intro-text">A build log for a ~150M-parameter transformer written from scratch — causal multi-head attention and positional embeddings per <em>Attention Is All You Need</em>, with no framework doing the interesting parts. The early posts work through the conceptual and mathematical scaffolding: attention, transformer blocks, normalization. The later ones cover training three checkpoints on 80GB+ of text to roughly 45 perplexity, and what evaluation revealed each time.</p>
+      <p class="intro-text">A 150M-parameter transformer that I built from scratch, following the paper Attention Is All You Need. The posts go from my first PyTorch notes to training the models and looking at what they write.</p>
     </div>
 
     <div class="section">
@@ -45,36 +45,7 @@
         <li><a href="posts/post19.html">Exuperyv2 Out, Early Looks</a></li>
         <li><a href="posts/post20.html">Exploring Existing Weights, Reconsidering Paths</a></li>
         <li><a href="posts/post21.html">Reflections on Training v3 and v4</a></li>
-      </ul>
-    </div>
-
-    <div class="section">
-      <p class="section-label">Model Checkpoints</p>
-      <a class="hf-link" href="https://huggingface.co/1torriani" target="_blank" rel="noopener">Hugging Face Repo</a>
-      <table class="model-table">
-        <thead>
-          <tr><th>Version</th><th>Size</th><th>Download</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>xuperyv1</td><td>652mb</td><td><a href="https://drive.google.com/file/d/1515-x5s0wefRxuQ6iUCE8WWcB7w3ymRB/view?usp=drive_link" target="_blank" rel="noopener">link</a></td></tr>
-          <tr><td>xuperyv2</td><td>699mb</td><td><a href="https://drive.google.com/file/d/1ufFOC98xBPVYNbiwR0O2zxx--mTLAWXM/view?usp=drive_link" target="_blank" rel="noopener">link</a></td></tr>
-          <tr><td>xuperyv2-primed</td><td>670mb</td><td><a href="https://drive.google.com/file/d/1lopkHSInZumZR-gLWdTJrQkLVYN6Bnod/view?usp=drive_link" target="_blank" rel="noopener">link</a></td></tr>
-          <tr><td>xuperyv3</td><td>630mb</td><td><a href="https://drive.google.com/file/d/1h6I36rqnG4zYS64_y058uNwNEYuaH2R-/view?usp=drive_link" target="_blank" rel="noopener">link</a></td></tr>
-          <tr><td>xuperyv4</td><td>458mb</td><td><a href="https://drive.google.com/file/d/174sc2a_4Mp4G0jc1d9HO4vXAO5AWrXG5/view?usp=sharing" target="_blank" rel="noopener">link</a></td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="section">
-      <p class="section-label">Links</p>
-      <a class="gh-link" href="https://github.com/ivantorriani/llm" target="_blank" rel="noopener">GitHub Repo</a>
-      <ul class="link-list">
-        <li><a href="https://sebastianraschka.com/teaching/pytorch-1h/" target="_blank" rel="noopener">PyTorch Primer</a></li>
-        <li><a href="https://arxiv.org/pdf/1706.03762" target="_blank" rel="noopener">Attention is All You Need</a></li>
-        <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf" target="_blank" rel="noopener">Unsupervised Multitask Learners Paper</a></li>
-        <li><a href="https://arxiv.org/pdf/1412.6980" target="_blank" rel="noopener">Adam (AdamW) Paper</a></li>
-        <li><a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf" target="_blank" rel="noopener">Pre-Training Paper</a></li>
-        <li><a href="https://arxiv.org/pdf/1911.12391" target="_blank" rel="noopener">SimpleBooks Paper/Dataset</a></li>
+        <li><a href="posts/llm-blog/models-and-links.html">Models and Links</a></li>
       </ul>
     </div>
 

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why Self-Driving Fails in Unknown Areas — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Why Self-Driving Fails in Unknown Areas</h1>
+    <a class="back arrow" href="../../unknown-area-navigation.html" aria-label="Back to Autonomous Navigation in Unknown Areas">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/unknown-area-navigation/why-self-driving-fails-in-unknown-areas.jpg" alt="An Icy Night, New York, by Alfred Stieglitz" />
+      </figure>
+      <p>Once a model is trained, it only works on the kind of data it was trained on. A car that learned to drive in cities doesn't know what to do with a tractor on a rural road, or a pedestrian in a costume. The places where self-driving would help the most, like rural areas and disaster zones, are the places where it works the worst.</p>
+      <p>I led the AI/ML research on this from January to May 2026, with one hardware team and three software teams. It is planned in four phases. This is the perception phase, and it is the one we published.</p>
+      <p>We didn't retrain or replace the navigation system. We put a layer on top of it. The idea is that a car doesn't have to know what an object is to be safe around it. It has to notice that something is unknown, ask a stronger model if the road ahead is passable, and wait for the answer before moving.</p>
+      <p>It works in a loop. A camera frame comes in and the detector looks for anything it can't name. The object has to stay there for eight frames in a row before it counts, because detectors flicker a lot and we didn't want to pay for a query on every bit of noise. Then the frame goes to a vision-language model, which says if the scene is safe to drive through. The vehicle only moves forward if it is.</p>
+    </article>
+    <nav class="post-nav">
+      <span class="spacer"></span>
+      <a href="../../posts/unknown-area-navigation/detecting-what-the-model-doesnt-know.html">Detecting What the Model Doesn't Know →</a>
+    </nav>
+  </main>
+
+</body>
+</html>

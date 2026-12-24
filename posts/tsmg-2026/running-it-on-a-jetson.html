@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Running It on a Jetson — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Running It on a Jetson</h1>
+    <a class="back arrow" href="../../tsmg-2026.html" aria-label="Back to Depth-Guided Precision Fertilization">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/tsmg-2026/running-it-on-a-jetson.jpg" alt="The Turbine, Power-House, New York City, by Lewis Wickes Hine" />
+      </figure>
+      <p>Running two neural networks on every frame on a Jetson Nano started at 2 frames per second, which is too slow for something that is moving. I got it to 15.</p>
+      <p>Most of that came from switching to a much smaller depth model, from BEiT Large at 512 by 512 to Swin V2 Tiny at 256 by 256. The rest came from smaller changes, like using half precision and merging layers in the YOLO model.</p>
+      <p>For the nozzles, I added one piece at a time so I would always know what broke. First I switched one pin once, then I switched it in a loop, then I did the same thing with the Jetson library, and then I controlled two pins from the keyboard.</p>
+      <p>My first design had to be thrown away. I only had two pins for three zones, so I used combinations of them. It worked until two zones had to be on at once, and then the wrong nozzle would fire for a moment. The second version uses three pins, one for each zone. If the Jetson isn't connected, the vision part still runs, so I could keep working on my laptop.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/tsmg-2026/getting-distance-from-one-camera.html">← Getting Distance from One Camera</a>
+      <span class="spacer"></span>
+      <a href="../../posts/tsmg-2026/field-footage-and-demo.html">Field Footage and Demo →</a>
+    </nav>
+  </main>
+
+</body>
+</html>

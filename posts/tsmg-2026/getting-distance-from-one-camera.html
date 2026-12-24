@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Getting Distance from One Camera — Ivan Torriani</title>
+  <link rel="stylesheet" href="../../css/minimal.css" />
+  <link rel="icon" href="../../icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Getting Distance from One Camera</h1>
+    <a class="back arrow" href="../../tsmg-2026.html" aria-label="Back to Depth-Guided Precision Fertilization">←</a>
+  </header>
+
+  <main>
+    <article>
+      <figure class="post-photo">
+        <img src="../../photos/tsmg-2026/getting-distance-from-one-camera.jpg" alt="De Architectura, by Vitruvius Pollio" />
+      </figure>
+      <p>MiDaS tells you what is closer and what is farther, but not by how much. The numbers it gives also shift between frames. To know if a plant is close enough to spray, I needed real distance.</p>
+      <p>The fix was one measurement. I took a reading at a known distance of two feet and scaled everything from there. A straight line didn't fit well, because depth and distance aren't related that way, so I used a power curve that goes through the same point:</p>
+      <p>\( D = 2.0 \cdot \left( \frac{d_{ref}}{d} \right)^{3.2} \)</p>
+      <p>Here \(d_{ref}\) is the reading at two feet and \(d\) is the current one. I picked the exponent so that it is most precise up close, since that is where the decision to spray is made.</p>
+      <p>This is what replaces the LiDAR. It isn't perfect. It depends on one reference point and an exponent I fit by hand, and one bad pixel can throw off the reading. I'm still measuring how far off it gets at different distances.</p>
+    </article>
+    <nav class="post-nav">
+      <a href="../../posts/tsmg-2026/how-the-sprayer-decides.html">← How the Sprayer Decides</a>
+      <span class="spacer"></span>
+      <a href="../../posts/tsmg-2026/running-it-on-a-jetson.html">Running It on a Jetson →</a>
+    </nav>
+  </main>
+
+</body>
+</html>
