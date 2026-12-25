@@ -24,9 +24,6 @@ const postImage = (src) => `      <figure class="post-image">
         <img src="${src}" alt="" />
       </figure>`;
 
-// The writing on a project's own page looks like an introduction.
-const intro = (html) => html.trim().replace(/<p>/g, '<p class="intro-text">');
-
 const head = (path, title, more = "") => `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,7 +34,7 @@ ${more}  <link rel="stylesheet" href="${up(path)}css/minimal.css" />
   <link rel="icon" href="${up(path)}icon_2.png" type="image/x-icon" />
 `;
 
-const workPage = (path, { title, html }) => `${head(path, title, `  <meta name="description" content="${escape(firstParagraph(html))}" />\n`)}</head>
+const workPage = (path, { title, text }) => `${head(path, title, `  <meta name="description" content="${escape(oneLine(text))}" />\n`)}</head>
 <body>
 
   <header class="page-header">
@@ -48,7 +45,7 @@ const workPage = (path, { title, html }) => `${head(path, title, `  <meta name="
   <main>
 
     <div class="section">
-      ${intro(html)}
+      <p class="intro-text">${escape(oneLine(text))}</p>
     </div>
 
     <div class="section">
@@ -68,11 +65,11 @@ const thumb = (photo, title) => `
           <img src="${photo}" alt="${escape(title)}" loading="lazy" />
         </div>`;
 
-const workItem = (path, { title, html }, photo) => `
+const workItem = (path, { title, text }, photo) => `
       <a class="work-item" href="${path}">
         <div class="work-text">
           <h3>${escape(title)}</h3>
-          <p class="hook">${escape(firstParagraph(html))}</p>
+          <p class="hook">${escape(oneLine(text))}</p>
         </div>${photo ? thumb(photo, title) : ""}
       </a>
 `;
@@ -82,7 +79,9 @@ const postPhoto = (path, photo, title) => `
         <img src="${up(path)}${photo}" alt="${escape(title)}" />
       </figure>`;
 
-const postPage = (path, { title, html }, photo, page, previous) => `${head(path, title)}  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+const MATHJAX = '<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>';
+
+const postPage = (path, { title, html }, photo, page, previous) => `${head(path, title)}  ${MATHJAX}
 </head>
 <body>
   <header class="page-header">
@@ -109,8 +108,7 @@ ${previous ? `      <a href="${up(path)}${previous.path}">← ${previous.title}<
 const H1 = /(<h1>)([\s\S]*?)(<\/h1>)/;
 const TITLE = /(<title>)([\s\S]*?)( — Ivan Torriani<\/title>)/;
 const DESCRIPTION = /(<meta name="description" content=")([^"]*)(")/;
-const PARAGRAPH = /(<p[^>]*>)([\s\S]*?)(<\/p>)/;
-const WRITING = /(<div class="section">\s*)([\s\S]*?)(\s*<\/div>\s*<div class="section">\s*<ul class="post-list">)/; // on a project's own page
+const INTRO = /(<p class="intro-text">)([\s\S]*?)(<\/p>)/;
 const ARTICLE = /(<article>)([\s\S]*?)(<\/article>)/;
 const NAV = /(<nav class="post-nav">)([\s\S]*?)(<\/nav>)/;
 const CARD = {
@@ -132,9 +130,6 @@ function plain(html) {
   template.innerHTML = html.replace(/<br/g, " <br");
   return oneLine(template.content.textContent);
 }
-
-// The home page and search engines show this much of a project.
-const firstParagraph = (html) => plain(part(html, PARAGRAPH));
 
 // --- What each plus button changes in the repo ---
 
@@ -172,11 +167,13 @@ async function addWork(repo, entry) {
   const name = freeName(entry.title, (n) => repo.paths.some((p) => p === `${n}.html` || p.startsWith(`posts/${n}/`)));
   const path = `${name}.html`;
   const photo = entry.photo && `assets/thumbs/${name}.jpg`;
-  const files = { ...(photo && { [photo]: entry.photo }) };
-  const html = placePictures(repo, files, path, `photos/${name}`, entry);
-  files[path] = workPage(path, { ...entry, html });
-  files["index.html"] = insert(await repo.read("index.html"), /<p class="section-label">Selected Work<\/p>\n/, workItem(path, entry, photo));
-  return { files };
+  return {
+    files: {
+      [path]: workPage(path, entry),
+      "index.html": insert(await repo.read("index.html"), /<p class="section-label">Selected Work<\/p>\n/, workItem(path, entry, photo)),
+      ...(photo && { [photo]: entry.photo }),
+    },
+  };
 }
 
 // The newest post goes last, as in the existing lists, and the post before it links to it.
@@ -201,6 +198,26 @@ async function addPost(repo, entry, pagePath) {
   return { files };
 }
 
+// A paper is written on the project's own page, below its description. A page has one at most.
+async function addPaper(repo, entry, pagePath) {
+  const folder = pagePath.replace(/\.html$/, "");
+  const page = await repo.read(pagePath);
+  if (ARTICLE.test(page)) throw new Error("This page has a paper already. Copy what you wrote, refresh the page and use the pencil.");
+  const files = {};
+  const photo = entry.photo && `photos/${folder}/${freeName("paper", (n) => repo.paths.includes(`photos/${folder}/${n}.jpg`))}.jpg`;
+  if (photo) files[photo] = entry.photo;
+  const paper = `    <div class="section">
+    <article>${photo ? postPhoto(pagePath, photo, entry.title) : ""}
+${placePictures(repo, files, pagePath, `photos/${folder}`, entry)}
+    </article>
+    </div>
+
+`;
+  const html = insert(page, /(?=[ \t]*<div class="section">\s*<ul class="post-list">)/, paper);
+  files[pagePath] = html.includes(MATHJAX) ? html : html.replace("</head>", () => `  ${MATHJAX}\n</head>`);
+  return { files };
+}
+
 // --- What each pencil button changes in the repo ---
 
 // "open" gets an entry as it is now. "change" writes what the owner made of it, and leaves everything else as it was.
@@ -208,34 +225,31 @@ async function addPost(repo, entry, pagePath) {
 const CHANGED = "This was changed somewhere else after you opened it. Copy what you wrote, refresh the page and try again.";
 
 async function openWork(read, path) {
-  const [index, page] = await Promise.all([read("index.html"), read(path)]);
+  const index = await read("index.html");
   const start = index.indexOf(`<a class="work-item" href="${path}">`);
   if (start < 0) throw new Error("This entry is no longer on the website. Refresh the page.");
-  if (!WRITING.test(page)) throw new Error("This entry's page has changed its layout, so it can't be edited here.");
   const source = index.slice(start, index.indexOf("</a>", start) + 4);
   const photo = photoIn(source);
   return {
     source,
     title: plain(part(source, CARD.title)),
-    article: part(page, WRITING),
-    base: ROOT,
+    text: plain(part(source, CARD.text)),
     photo: photo && new URL(photo, ROOT).href,
   };
 }
 
 async function changeWork(repo, path, old, entry) {
   const index = await repo.read("index.html");
-  let page = await repo.read(path);
-  if (!index.includes(old.source) || part(page, WRITING) !== old.article) throw new Error(CHANGED);
+  if (!index.includes(old.source)) throw new Error(CHANGED);
   const files = {};
   const title = escape(entry.title);
-  const text = escape(firstParagraph(entry.html));
-  const newText = firstParagraph(entry.html) !== firstParagraph(old.article);
+  const text = escape(oneLine(entry.text));
   const oldTitle = part(old.source, CARD.title);
+  const oldText = part(old.source, CARD.text);
 
   let card = old.source;
   if (entry.title !== old.title) card = swap(put(card, CARD.title, title), `alt="${oldTitle}"`, `alt="${title}"`);
-  if (newText) card = put(card, CARD.text, text);
+  if (oneLine(entry.text) !== old.text) card = put(card, CARD.text, text);
   if (entry.photo || !entry.keepPhoto) card = card.replace(THUMB, "");
   if (entry.photo) {
     const photo = `assets/thumbs/${freeName(path.replace(/\.html$/, ""), (n) => repo.paths.includes(`assets/thumbs/${n}.jpg`))}.jpg`;
@@ -244,24 +258,25 @@ async function changeWork(repo, path, old, entry) {
   }
   files["index.html"] = swap(index, old.source, card);
 
-  // The entry's own page. One written by hand can have its own title.
-  if (entry.title !== old.title && part(page, H1) === oldTitle) {
-    for (const post of posts(page).filter((p) => repo.paths.includes(p.path))) {
-      files[post.path] = swap(await repo.read(post.path), `aria-label="Back to ${oldTitle}"`, `aria-label="Back to ${title}"`);
+  // The entry's own page, where it says the same. Pages written by hand have their own title and text.
+  if (repo.paths.includes(path)) {
+    let page = await repo.read(path);
+    if (entry.title !== old.title && part(page, H1) === oldTitle) {
+      for (const post of posts(page).filter((p) => repo.paths.includes(p.path))) {
+        files[post.path] = swap(await repo.read(post.path), `aria-label="Back to ${oldTitle}"`, `aria-label="Back to ${title}"`);
+      }
+      page = put(put(page, H1, title), TITLE, title);
     }
-    page = put(put(page, H1, title), TITLE, title);
+    if (oneLine(entry.text) !== old.text && part(page, INTRO) === oldText) page = put(put(page, INTRO, text), DESCRIPTION, text);
+    files[path] = page;
   }
-  if (newText) page = put(page, DESCRIPTION, text);
-  if (entry.html !== old.article) {
-    page = put(page, WRITING, intro(placePictures(repo, files, path, `photos/${path.replace(/\.html$/, "")}`, entry)));
-  }
-  files[path] = page;
   return { files };
 }
 
+// Also for a paper, which has the same path as its page.
 async function openPost(read, path, pagePath) {
   const [html, page] = await Promise.all([read(path), read(pagePath)]);
-  const link = posts(page).find((post) => post.path === path);
+  const link = path === pagePath ? { title: part(page, H1) } : posts(page).find((post) => post.path === path);
   if (!link || !ARTICLE.test(html)) throw new Error("This post is no longer on the website, or its layout has changed.");
   const source = part(html, ARTICLE);
   const figure = source.match(POST_PHOTO)?.[0] ?? "";
@@ -557,6 +572,17 @@ function pageBoxes({ textLabel, article, base }) {
   return boxes;
 }
 
+// One text box without pictures, for the description on the home page.
+function plainEditor({ textLabel, rows }, text = "") {
+  const element = document.createElement("div");
+  element.className = "edit-block";
+  const field = textArea(textLabel, rows);
+  element.append(field);
+  const reset = () => { field.value = text; };
+  reset();
+  return { element, value: () => field.value, lock() {}, reset };
+}
+
 // Text boxes with pictures between them. Each picture brings a new text box below it.
 function blockEditor(boxes, add) {
   const element = document.createElement("div");
@@ -574,7 +600,7 @@ function blockEditor(boxes, add) {
   };
   const editor = {
     element,
-    html: () => boxes.html([...element.children].map((child) => (child.matches("figure") ? child : fieldIn(child)))),
+    value: () => boxes.html([...element.children].map((child) => (child.matches("figure") ? child : fieldIn(child)))),
     insert(figures, above, target) {
       const rest = boxes.splitAt(fieldIn(above), target);
       const field = boxes.empty();
@@ -649,11 +675,12 @@ function written(box) {
 
 // The window for writing an entry. "now" is what the entry has already, if it is being changed.
 // "send" gets what was written and gives back the name of the commit and the change to make.
-function entryWindow({ name, textLabel, rows, longest, square }, send, now = {}) {
+// "withPictures" means that the writing is HTML and can have pictures in it. A paper has no title of its own, so it gets "pageTitle".
+function entryWindow({ name, textLabel, rows, longest, square, withPictures, pageTitle }, send, now = {}) {
   const box = dialog(`
     <form>
       <h2>${name}</h2>
-      <label class="edit-label">Title <input name="title" autocomplete="off" required /></label>
+      ${pageTitle ? "" : '<label class="edit-label">Title <input name="title" autocomplete="off" required /></label>'}
       <div class="edit-label edit-cover-label">Cover photo</div>
       <label class="edit-photo edit-cover${square ? " square" : ""}">
         <input name="photo" type="file" accept="image/*" />
@@ -671,7 +698,8 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
   const preview = drop.querySelector("img");
   const remove = box.querySelector(".edit-cover-remove");
   const say = (text) => { box.querySelector(".edit-status").textContent = text; };
-  const { title, photo } = form.elements;
+  const { photo } = form.elements;
+  const title = form.elements.title ?? { value: "" };
   const pictures = new Map(); // those added to the writing: their address in the browser, and the file
   let adding = 0;
 
@@ -696,10 +724,13 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     }
   }
 
-  const editor = blockEditor(now.article === undefined ? plainBoxes({ textLabel, rows }) : pageBoxes({ textLabel, ...now }), addPictures);
-  box.classList.add("wide");
+  let editor;
+  if (withPictures) {
+    editor = blockEditor(now.source ? pageBoxes({ textLabel, ...now }) : plainBoxes({ textLabel, rows }), addPictures);
+    box.classList.add("wide");
+  } else editor = plainEditor({ textLabel, rows }, now.text);
   box.querySelector("[data-writing]").replaceWith(editor.element);
-  title.value = now.title ?? "";
+  title.value = now.title ?? pageTitle ?? "";
   let kept = now.photo;
   let busy = false;
 
@@ -726,7 +757,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     light(null);
     const { files } = event.dataTransfer;
     if (busy || !files.length) return;
-    const zone = zoneAt(event.target);
+    const zone = zoneAt(event.target) ?? (withPictures ? null : drop);
     if (!zone) return say("Drop it on “Add image” or on “Cover photo”.");
     if (zone !== drop) return addPictures([...files], zone.closest(".edit-block"), event.target);
     photo.files = files;
@@ -734,7 +765,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
   };
 
   // Closing the window keeps what was written. Leaving the page asks first.
-  const contents = () => JSON.stringify([title.value, editor.html(), photo.files.length, kept]);
+  const contents = () => JSON.stringify([title.value, editor.value(), photo.files.length, kept]);
   let published = contents();
   const changed = () => contents() !== published;
   box.querySelector("[data-cancel]").onclick = () => box.close();
@@ -746,7 +777,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     if (busy) return;
     if (adding) return say("The image is still being added. Try again in a moment.");
     if (!changed()) return say("Nothing has changed yet.");
-    if (!title.value.trim() || !firstParagraph(editor.html())) return say("It needs a title and some writing.");
+    if (!title.value.trim() || !(withPictures ? plain(editor.value()) : editor.value().trim())) return say(pageTitle ? "It needs some writing." : "It needs a title and some writing.");
     if (!(await unlock())) return;
     busy = true;
     const controls = [...form.elements];
@@ -756,13 +787,13 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
       say("Publishing…");
       const { message, change } = send({
         title: oneLine(title.value),
-        html: editor.html(),
+        [withPictures ? "html" : "text"]: editor.value(),
         pictures,
         photo: photo.files.length ? await shrink(photo.files[0], longest) : null,
         keepPhoto: Boolean(kept),
       });
       const files = await publish(message, change);
-      if (!now.title) { form.reset(); editor.reset(); }
+      if (!now.source) { form.reset(); editor.reset(); }
       photo.onchange();
       published = contents();
       say("Published. The website takes about a minute to update, and this page will refresh when it has.");
@@ -824,9 +855,30 @@ function pick(name, items, open) {
   box.showModal();
 }
 
+// Asks what to make.
+function choose(options) {
+  const box = dialog(`
+    <h2>Add</h2>
+    <ul class="edit-list"></ul>
+    <div class="edit-buttons"><button type="button" data-cancel>Cancel</button></div>`);
+  for (const { label, show } of options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.onclick = () => { box.close(); show(); };
+    const item = document.createElement("li");
+    item.append(button);
+    box.querySelector(".edit-list").append(item);
+  }
+  box.querySelector("[data-cancel]").onclick = () => box.close();
+  box.onclose = () => box.remove();
+  box.showModal();
+}
+
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z M14.4 6.2l3.4 3.4" /></svg>';
 
-function addButtons(place, { add, edit, items }) {
+// "add" is a list. With more than one thing to add, the plus asks which. "edit" gives the window for a path.
+function addButtons(place, { add, edit, editName, items }) {
   const tools = document.createElement("span");
   tools.className = "edit-tools";
   const button = (className, name, html, onclick) => {
@@ -842,10 +894,11 @@ function addButtons(place, { add, edit, items }) {
 
   if (items.length) {
     const unfinished = new Map(); // windows closed with changes still in them
-    button("edit-pencil", edit.name, PENCIL, () => pick(edit.name, items, async (path) => {
+    button("edit-pencil", editName, PENCIL, () => pick(editName, items, async (path) => {
       if (unfinished.has(path)) return unfinished.get(path);
-      const old = await edit.open(readNow, path);
-      const opened = entryWindow(edit, (entry) => ({ message: `Edit "${entry.title}"`, change: (repo) => edit.change(repo, path, old, entry) }), old);
+      const { open, change, ...form } = edit(path);
+      const old = await open(readNow, path);
+      const opened = entryWindow(form, (entry) => ({ message: `Edit "${entry.title}"`, change: (repo) => change(repo, path, old, entry) }), old);
       unfinished.set(path, opened);
       opened.box.onclose = () => {
         if (opened.changed()) return;
@@ -855,8 +908,11 @@ function addButtons(place, { add, edit, items }) {
       return opened;
     }));
   }
-  const fresh = entryWindow(add, (entry) => ({ message: `Add "${entry.title}"`, change: (repo) => add.change(repo, entry) }));
-  button("edit-plus", add.name, "+", fresh.show);
+  const fresh = add.map(({ label, change, ...form }) => ({
+    label,
+    show: entryWindow(form, (entry) => ({ message: form.pageTitle ? `Add the paper to "${entry.title}"` : `Add "${entry.title}"`, change: (repo) => change(repo, entry) })).show,
+  }));
+  button("edit-plus", fresh.length > 1 ? "Add" : add[0].name, "+", () => (fresh.length > 1 ? choose(fresh) : fresh[0].show()));
   place.append(tools);
 }
 
@@ -887,16 +943,27 @@ style.onload = () => {
     const form = { textLabel: "Description", rows: 5, longest: 800 };
     addButtons(work, {
       items: links("a.work-item", "h3"),
-      add: { ...form, name: "New entry", change: addWork },
-      edit: { ...form, name: "Edit entry", open: openWork, change: changeWork },
+      add: [{ ...form, name: "New entry", change: addWork }],
+      editName: "Edit entry",
+      edit: () => ({ ...form, name: "Edit entry", open: openWork, change: changeWork }),
     });
   }
   if (document.querySelector(".post-list")) {
-    const form = { textLabel: "Description", rows: 10, longest: 1600, square: true };
+    const form = { textLabel: "Description", rows: 10, longest: 1600, square: true, withPictures: true };
+    const pageTitle = oneLine(document.querySelector(".page-header h1").textContent);
+    const hasPaper = Boolean(document.querySelector("main article"));
+    const post = { ...form, label: "Make a post", name: "New post", change: (repo, entry) => addPost(repo, entry, pagePath) };
+    const paper = { ...form, label: "Make a paper", name: "New paper", pageTitle, change: (repo, entry) => addPaper(repo, entry, pagePath) };
     addButtons(document.querySelector(".page-header"), {
-      items: links(".post-list a"),
-      add: { ...form, name: "New post", change: (repo, entry) => addPost(repo, entry, pagePath) },
-      edit: { ...form, name: "Edit post", open: (read, path) => openPost(read, path, pagePath), change: (repo, path, old, entry) => changePost(repo, path, pagePath, old, entry) },
+      items: [...(hasPaper ? [{ path: pagePath, title: "Paper" }] : []), ...links(".post-list a")],
+      add: hasPaper ? [post] : [post, paper],
+      editName: "Edit",
+      edit: (path) => ({
+        ...form,
+        ...(path === pagePath ? { name: "Edit paper", pageTitle } : { name: "Edit post" }),
+        open: (read) => openPost(read, path, pagePath),
+        change: (repo, _, old, entry) => changePost(repo, path, pagePath, old, entry),
+      }),
     });
   }
 };
