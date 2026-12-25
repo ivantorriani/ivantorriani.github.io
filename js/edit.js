@@ -19,6 +19,14 @@ const up = (path) => "../".repeat(path.split("/").length - 1);
 const paragraphs = (text) => text.trim().split(/\n\s*\n/)
   .map((p) => `      <p>${escape(p.trim()).replace(/\n/g, "<br />\n")}</p>`).join("\n");
 
+// A picture in the writing. While it is being written, "src" is an address in the browser (see placePictures).
+const postImage = (src) => `      <figure class="post-image">
+        <img src="${src}" alt="" />
+      </figure>`;
+
+// The writing on a project's own page looks like an introduction.
+const intro = (html) => html.trim().replace(/<p>/g, '<p class="intro-text">');
+
 const head = (path, title, more = "") => `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,7 +37,7 @@ ${more}  <link rel="stylesheet" href="${up(path)}css/minimal.css" />
   <link rel="icon" href="${up(path)}icon_2.png" type="image/x-icon" />
 `;
 
-const workPage = (path, { title, text }) => `${head(path, title, `  <meta name="description" content="${escape(oneLine(text))}" />\n`)}</head>
+const workPage = (path, { title, html }) => `${head(path, title, `  <meta name="description" content="${escape(firstParagraph(html))}" />\n`)}</head>
 <body>
 
   <header class="page-header">
@@ -40,11 +48,10 @@ const workPage = (path, { title, text }) => `${head(path, title, `  <meta name="
   <main>
 
     <div class="section">
-      <p class="intro-text">${escape(oneLine(text))}</p>
+      ${intro(html)}
     </div>
 
     <div class="section">
-      <p class="section-label">Posts</p>
       <ul class="post-list">
       </ul>
     </div>
@@ -61,11 +68,11 @@ const thumb = (photo, title) => `
           <img src="${photo}" alt="${escape(title)}" loading="lazy" />
         </div>`;
 
-const workItem = (path, { title, text }, photo) => `
+const workItem = (path, { title, html }, photo) => `
       <a class="work-item" href="${path}">
         <div class="work-text">
           <h3>${escape(title)}</h3>
-          <p class="hook">${escape(oneLine(text))}</p>
+          <p class="hook">${escape(firstParagraph(html))}</p>
         </div>${photo ? thumb(photo, title) : ""}
       </a>
 `;
@@ -75,7 +82,7 @@ const postPhoto = (path, photo, title) => `
         <img src="${up(path)}${photo}" alt="${escape(title)}" />
       </figure>`;
 
-const postPage = (path, { title, text }, photo, page, previous) => `${head(path, title)}  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+const postPage = (path, { title, html }, photo, page, previous) => `${head(path, title)}  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
 </head>
 <body>
   <header class="page-header">
@@ -85,7 +92,7 @@ const postPage = (path, { title, text }, photo, page, previous) => `${head(path,
 
   <main>
     <article>${photo ? postPhoto(path, photo, title) : ""}
-${paragraphs(text)}
+${html}
     </article>
     <nav class="post-nav">
 ${previous ? `      <a href="${up(path)}${previous.path}">← ${previous.title}</a>\n` : ""}      <span class="spacer"></span>
@@ -102,7 +109,8 @@ ${previous ? `      <a href="${up(path)}${previous.path}">← ${previous.title}<
 const H1 = /(<h1>)([\s\S]*?)(<\/h1>)/;
 const TITLE = /(<title>)([\s\S]*?)( — Ivan Torriani<\/title>)/;
 const DESCRIPTION = /(<meta name="description" content=")([^"]*)(")/;
-const INTRO = /(<p class="intro-text">)([\s\S]*?)(<\/p>)/;
+const PARAGRAPH = /(<p[^>]*>)([\s\S]*?)(<\/p>)/;
+const WRITING = /(<div class="section">\s*)([\s\S]*?)(\s*<\/div>\s*<div class="section">\s*<ul class="post-list">)/; // on a project's own page
 const ARTICLE = /(<article>)([\s\S]*?)(<\/article>)/;
 const NAV = /(<nav class="post-nav">)([\s\S]*?)(<\/nav>)/;
 const CARD = {
@@ -121,9 +129,12 @@ const posts = (html) => [...(html.match(POST_LIST)?.[0] ?? "").matchAll(/<a href
 
 function plain(html) {
   const template = document.createElement("template");
-  template.innerHTML = html;
+  template.innerHTML = html.replace(/<br/g, " <br");
   return oneLine(template.content.textContent);
 }
+
+// The home page and search engines show this much of a project.
+const firstParagraph = (html) => plain(part(html, PARAGRAPH));
 
 // --- What each plus button changes in the repo ---
 
@@ -143,18 +154,29 @@ function freeName(title, taken) {
   }
 }
 
+// Adds the new pictures in the writing to the files, and gives back the writing with their addresses on the website.
+function placePictures(repo, files, path, folder, { title, html, pictures }) {
+  const name = path.split("/").pop().replace(/\.html$/, "");
+  for (const [src, picture] of pictures) {
+    if (!html.includes(src)) continue; // removed again before publishing
+    const taken = (n) => `${folder}/${n}.jpg` in files || repo.paths.includes(`${folder}/${n}.jpg`);
+    const photo = `${folder}/${freeName(`${name}-image`, taken)}.jpg`;
+    files[photo] = picture;
+    html = swap(html, `src="${src}" alt=""`, `src="${up(path)}${photo}" alt="${escape(title)}"`);
+  }
+  return html;
+}
+
 // The newest work goes first.
 async function addWork(repo, entry) {
   const name = freeName(entry.title, (n) => repo.paths.some((p) => p === `${n}.html` || p.startsWith(`posts/${n}/`)));
   const path = `${name}.html`;
   const photo = entry.photo && `assets/thumbs/${name}.jpg`;
-  return {
-    files: {
-      [path]: workPage(path, entry),
-      "index.html": insert(await repo.read("index.html"), /<p class="section-label">Selected Work<\/p>\n/, workItem(path, entry, photo)),
-      ...(photo && { [photo]: entry.photo }),
-    },
-  };
+  const files = { ...(photo && { [photo]: entry.photo }) };
+  const html = placePictures(repo, files, path, `photos/${name}`, entry);
+  files[path] = workPage(path, { ...entry, html });
+  files["index.html"] = insert(await repo.read("index.html"), /<p class="section-label">Selected Work<\/p>\n/, workItem(path, entry, photo));
+  return { files };
 }
 
 // The newest post goes last, as in the existing lists, and the post before it links to it.
@@ -167,10 +189,10 @@ async function addPost(repo, entry, pagePath) {
   const last = posts(html).at(-1);
   const page = { path: pagePath, title: html.match(/<h1>(.*?)<\/h1>/)[1] };
   const files = {
-    [path]: postPage(path, entry, photo, page, last),
     [pagePath]: insert(html, POST_LIST, `        <li><a href="${path}">${escape(entry.title)}</a></li>\n`),
     ...(photo && { [photo]: entry.photo }),
   };
+  files[path] = postPage(path, { ...entry, html: placePictures(repo, files, path, `photos/${folder}`, entry) }, photo, page, last);
   if (last && repo.paths.includes(last.path)) {
     const before = await repo.read(last.path);
     const end = /<span class="spacer"><\/span>(?=\s*<\/nav>)/;
@@ -186,31 +208,34 @@ async function addPost(repo, entry, pagePath) {
 const CHANGED = "This was changed somewhere else after you opened it. Copy what you wrote, refresh the page and try again.";
 
 async function openWork(read, path) {
-  const index = await read("index.html");
+  const [index, page] = await Promise.all([read("index.html"), read(path)]);
   const start = index.indexOf(`<a class="work-item" href="${path}">`);
   if (start < 0) throw new Error("This entry is no longer on the website. Refresh the page.");
+  if (!WRITING.test(page)) throw new Error("This entry's page has changed its layout, so it can't be edited here.");
   const source = index.slice(start, index.indexOf("</a>", start) + 4);
   const photo = photoIn(source);
   return {
     source,
     title: plain(part(source, CARD.title)),
-    text: plain(part(source, CARD.text)),
+    article: part(page, WRITING),
+    base: ROOT,
     photo: photo && new URL(photo, ROOT).href,
   };
 }
 
 async function changeWork(repo, path, old, entry) {
   const index = await repo.read("index.html");
-  if (!index.includes(old.source)) throw new Error(CHANGED);
+  let page = await repo.read(path);
+  if (!index.includes(old.source) || part(page, WRITING) !== old.article) throw new Error(CHANGED);
   const files = {};
   const title = escape(entry.title);
-  const text = escape(oneLine(entry.text));
+  const text = escape(firstParagraph(entry.html));
+  const newText = firstParagraph(entry.html) !== firstParagraph(old.article);
   const oldTitle = part(old.source, CARD.title);
-  const oldText = part(old.source, CARD.text);
 
   let card = old.source;
   if (entry.title !== old.title) card = swap(put(card, CARD.title, title), `alt="${oldTitle}"`, `alt="${title}"`);
-  if (oneLine(entry.text) !== old.text) card = put(card, CARD.text, text);
+  if (newText) card = put(card, CARD.text, text);
   if (entry.photo || !entry.keepPhoto) card = card.replace(THUMB, "");
   if (entry.photo) {
     const photo = `assets/thumbs/${freeName(path.replace(/\.html$/, ""), (n) => repo.paths.includes(`assets/thumbs/${n}.jpg`))}.jpg`;
@@ -219,18 +244,18 @@ async function changeWork(repo, path, old, entry) {
   }
   files["index.html"] = swap(index, old.source, card);
 
-  // The entry's own page, where it says the same. Pages written by hand have their own title and text.
-  if (repo.paths.includes(path)) {
-    let page = await repo.read(path);
-    if (entry.title !== old.title && part(page, H1) === oldTitle) {
-      for (const post of posts(page).filter((p) => repo.paths.includes(p.path))) {
-        files[post.path] = swap(await repo.read(post.path), `aria-label="Back to ${oldTitle}"`, `aria-label="Back to ${title}"`);
-      }
-      page = put(put(page, H1, title), TITLE, title);
+  // The entry's own page. One written by hand can have its own title.
+  if (entry.title !== old.title && part(page, H1) === oldTitle) {
+    for (const post of posts(page).filter((p) => repo.paths.includes(p.path))) {
+      files[post.path] = swap(await repo.read(post.path), `aria-label="Back to ${oldTitle}"`, `aria-label="Back to ${title}"`);
     }
-    if (oneLine(entry.text) !== old.text && part(page, INTRO) === oldText) page = put(put(page, INTRO, text), DESCRIPTION, text);
-    files[path] = page;
+    page = put(put(page, H1, title), TITLE, title);
   }
+  if (newText) page = put(page, DESCRIPTION, text);
+  if (entry.html !== old.article) {
+    page = put(page, WRITING, intro(placePictures(repo, files, path, `photos/${path.replace(/\.html$/, "")}`, entry)));
+  }
+  files[path] = page;
   return { files };
 }
 
@@ -250,9 +275,9 @@ async function changePost(repo, path, pagePath, old, entry) {
   if (part(html, ARTICLE) !== old.source) throw new Error(CHANGED);
   const files = {};
   const title = escape(entry.title);
+  const folder = pagePath.replace(/\.html$/, "");
   let figure = entry.keepPhoto ? old.figure : "";
   if (entry.photo) {
-    const folder = pagePath.replace(/\.html$/, "");
     const name = path.split("/").pop().replace(/\.html$/, "");
     const photo = `photos/${folder}/${freeName(name, (n) => repo.paths.includes(`photos/${folder}/${n}.jpg`))}.jpg`;
     files[photo] = entry.photo;
@@ -275,7 +300,7 @@ async function changePost(repo, path, pagePath, old, entry) {
       files[near.path] = put(before, NAV, nav);
     }
   }
-  files[path] = put(html, ARTICLE, figure + entry.text);
+  files[path] = put(html, ARTICLE, figure + placePictures(repo, files, path, `photos/${folder}`, entry));
   return { files };
 }
 
@@ -423,6 +448,112 @@ async function open({ salt, iv, data }, password) {
   return new TextDecoder().decode(text);
 }
 
+// Puts a button on a picture in the writing that takes it out again. The editor holding it does the removing.
+function removable(figure) {
+  figure.contentEditable = "false";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "edit-remove";
+  button.textContent = "Remove image";
+  figure.append(button);
+}
+
+function newPicture(src) {
+  const template = document.createElement("template");
+  template.innerHTML = postImage(src).trim();
+  removable(template.content.firstChild);
+  return template.content.firstChild;
+}
+
+// A text box with a place below it to add pictures. "add" gets the pictures and the block.
+function writingBlock(field, hint, add) {
+  const block = document.createElement("div");
+  block.className = "edit-block";
+  block.innerHTML = `
+    <label class="edit-photo edit-add">
+      <input type="file" accept="image/*" multiple />
+      <span><b>+ Add image</b> ${hint}</span>
+    </label>`;
+  block.prepend(field);
+  const input = block.querySelector("input");
+  input.onchange = () => {
+    const files = [...input.files];
+    input.value = ""; // so that the same picture can be chosen again
+    add(files, block);
+  };
+  return block;
+}
+
+// For writing something new: text boxes with pictures between them. Each picture brings a new text box below it.
+function blockEditor({ textLabel, rows }, add) {
+  const element = document.createElement("div");
+  const textBlock = (size) => {
+    const field = document.createElement("textarea");
+    field.rows = size;
+    field.setAttribute("aria-label", textLabel);
+    return writingBlock(field, "Drop it here, or click to choose one", add);
+  };
+  const field = (block) => block.querySelector("textarea");
+  element.onclick = (event) => {
+    if (!event.target.matches(".edit-remove")) return;
+    const figure = event.target.closest("figure");
+    const [above, below] = [figure.previousElementSibling, figure.nextElementSibling];
+    figure.remove();
+    if (!above.matches(".edit-block") || !below.matches(".edit-block")) return; // another picture is next to it
+    field(above).value = [field(above).value, field(below).value].filter((text) => text.trim()).join("\n\n");
+    below.remove();
+    field(above).focus();
+  };
+  const editor = {
+    element,
+    html: () => [...element.children].map((child) => {
+      if (child.matches("figure")) return postImage(child.querySelector("img").src);
+      return field(child).value.trim() && paragraphs(field(child).value);
+    }).filter(Boolean).join("\n"),
+    insert(figures, block) {
+      const next = textBlock(5);
+      block.after(...figures, next);
+      field(next).focus();
+    },
+    lock() {},
+    reset: () => element.replaceChildren(textBlock(rows)),
+  };
+  editor.reset();
+  return editor;
+}
+
+// For changing something: one box, with the pictures inside it.
+function pageEditor({ article, base }, add) {
+  const writing = writingBox(article, base);
+  const original = written(writing);
+  let cursor = null; // the paragraph it was last in
+  const lineOf = (node) => {
+    while (node && node.parentNode !== writing) node = node.parentNode;
+    return node;
+  };
+  document.addEventListener("selectionchange", () => { cursor = lineOf(getSelection().anchorNode) ?? cursor; });
+  writing.addEventListener("click", (event) => {
+    if (event.target.matches(".post-image .edit-remove")) event.target.closest("figure").remove();
+  });
+  return {
+    element: writingBlock(writing, "Goes below the paragraph you are in. Drop it here, or click to choose one", add),
+    html: () => (written(writing) === original ? article : written(writing)),
+    insert(figures, block, target) {
+      const line = document.createElement("p");
+      line.append(document.createElement("br"));
+      const after = lineOf(target) ?? (cursor?.parentNode === writing ? cursor : writing.lastChild);
+      if (after?.nodeName === "P" && after.className) line.className = after.className;
+      if (after) after.after(...figures, line);
+      else writing.append(...figures, line);
+      writing.focus();
+      getSelection().collapse(line, 0);
+      line.scrollIntoView({ block: "nearest" });
+    },
+    lock(locked) { writing.contentEditable = String(!locked); },
+    reset() {},
+  };
+}
+
 // The writing of an existing post, shown as on its page, so that its tables, diagrams and photos stay in place.
 function writingBox(html, base) {
   const box = document.createElement("article");
@@ -438,6 +569,7 @@ function writingBox(html, base) {
     media.setAttribute("src", new URL(media.dataset.src, base));
   }
   box.append(template.content);
+  box.querySelectorAll("figure.post-image").forEach(removable);
   box.onfocus = () => document.execCommand("defaultParagraphSeparator", false, "p");
   box.onpaste = (event) => { // the words only, not the look of where they came from
     event.preventDefault();
@@ -452,6 +584,10 @@ function written(box) {
   for (const media of copy.querySelectorAll("[data-src]")) {
     media.setAttribute("src", media.dataset.src);
     media.removeAttribute("data-src");
+  }
+  for (const figure of copy.querySelectorAll("figure.post-image")) {
+    figure.removeAttribute("contenteditable");
+    figure.querySelector("button")?.remove();
   }
   for (const styled of copy.querySelectorAll("[style]")) styled.removeAttribute("style");
   for (const extra of copy.querySelectorAll("span:not([class]), font")) extra.replaceWith(...extra.childNodes);
@@ -472,39 +608,61 @@ function written(box) {
     if (!p.textContent.trim() && !p.querySelector("img, video, svg")) p.remove();
   }
   copy.normalize();
-  return `\n      ${copy.innerHTML.trim().replace(/<\/p><p/g, "</p>\n      <p")}\n    `;
+  return `\n      ${copy.innerHTML.trim().replace(/<\/(p|figure)>(?=<(p|figure)\b)/g, "</$1>\n      ")}\n    `;
 }
 
 // The window for writing an entry. "now" is what the entry has already, if it is being changed.
 // "send" gets what was written and gives back the name of the commit and the change to make.
-function entryWindow({ name, textLabel, rows, longest, square }, send, now = {}) {
+function entryWindow({ name, textLabel, note = "", rows, longest, square }, send, now = {}) {
   const box = dialog(`
     <form>
       <h2>${name}</h2>
       <label>Title <input name="title" autocomplete="off" required /></label>
-      ${now.article ? `<div class="edit-label">${textLabel}</div>` : `<label>${textLabel} <textarea name="text" rows="${rows}" required></textarea></label>`}
-      <label class="edit-photo${square ? " square" : ""}">
+      <div class="edit-label">${textLabel}${note && `. ${note}`}</div>
+      <div class="edit-label edit-cover-label">Cover photo (optional)</div>
+      <label class="edit-photo edit-cover${square ? " square" : ""}">
         <input name="photo" type="file" accept="image/*" />
         <img alt="" hidden />
         <span></span>
       </label>
-      <button type="button" class="edit-remove" hidden>Remove photo</button>
+      <button type="button" class="edit-remove edit-cover-remove" hidden>Remove cover photo</button>
       <p class="edit-status" role="status"></p>
       <div class="edit-buttons"><button type="button" data-cancel>Cancel</button><button>Publish</button></div>
     </form>`);
   const form = box.querySelector("form");
-  const preview = box.querySelector("img");
-  const drop = box.querySelector(".edit-photo");
-  const remove = box.querySelector(".edit-remove");
+  const drop = box.querySelector(".edit-cover");
+  const preview = drop.querySelector("img");
+  const remove = box.querySelector(".edit-cover-remove");
   const say = (text) => { box.querySelector(".edit-status").textContent = text; };
-  const { title, text, photo } = form.elements;
-  const writing = now.article && writingBox(now.article, now.base);
-  if (writing) {
-    box.classList.add("wide");
-    box.querySelector(".edit-label").after(writing);
+  const { title, photo } = form.elements;
+  const pictures = new Map(); // those added to the writing: their address in the browser, and the file
+  let adding = 0;
+
+  async function addPictures(files, block, target) {
+    if (busy || !files.length) return;
+    adding++;
+    say("Adding the image…");
+    try {
+      const figures = [];
+      for (const file of files) {
+        const picture = await shrink(file, 1600);
+        const src = URL.createObjectURL(picture);
+        pictures.set(src, picture);
+        figures.push(newPicture(src));
+      }
+      editor.insert(figures, block, target);
+      say("");
+    } catch (error) {
+      say(error.message);
+    } finally {
+      adding--;
+    }
   }
+
+  const editor = now.article === undefined ? blockEditor({ textLabel, rows }, addPictures) : pageEditor(now, addPictures);
+  box.classList.add("wide");
+  box.querySelector(".edit-label").after(editor.element);
   title.value = now.title ?? "";
-  if (text) text.value = now.text ?? "";
   let kept = now.photo;
   let busy = false;
 
@@ -513,49 +671,61 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     const shown = photo.files.length ? URL.createObjectURL(photo.files[0]) : kept;
     preview.hidden = remove.hidden = !shown;
     if (shown) preview.src = shown;
-    drop.querySelector("span").textContent = shown ? "Drop another photo here, or click to choose one" : "Drop a photo here, or click to choose one (optional)";
+    drop.querySelector("span").textContent = shown ? "Drop another cover photo here, or click to choose one" : "Drop a cover photo here, or click to choose one";
   };
   photo.onchange();
   remove.onclick = () => { photo.value = ""; kept = null; photo.onchange(); };
-  box.ondragover = (event) => { event.preventDefault(); drop.classList.add("over"); };
-  box.ondragleave = () => drop.classList.remove("over");
+
+  // A picture dropped on a text box goes into the writing, just like one dropped on the place below it.
+  const zoneAt = (target) => {
+    const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+    return element.closest(".edit-photo") ?? element.closest(".edit-block")?.querySelector(".edit-photo");
+  };
+  const light = (zone) => box.querySelectorAll(".edit-photo").forEach((each) => each.classList.toggle("over", each === zone));
+  box.ondragover = (event) => { event.preventDefault(); light(zoneAt(event.target)); };
+  box.ondragleave = () => light(null);
   box.ondrop = (event) => {
     event.preventDefault();
-    drop.classList.remove("over");
-    if (busy || !event.dataTransfer.files.length) return;
-    photo.files = event.dataTransfer.files;
+    light(null);
+    const { files } = event.dataTransfer;
+    if (busy || !files.length) return;
+    const zone = zoneAt(event.target);
+    if (!zone) return say("Drop it on “Add image” or on “Cover photo”.");
+    if (zone !== drop) return addPictures([...files], zone.closest(".edit-block"), event.target);
+    photo.files = files;
     photo.onchange();
   };
 
   // Closing the window keeps what was written. Leaving the page asks first.
-  const contents = () => JSON.stringify([title.value, writing ? written(writing) : text.value, photo.files.length, kept]);
+  const contents = () => JSON.stringify([title.value, editor.html(), photo.files.length, kept]);
   let published = contents();
   const changed = () => contents() !== published;
   box.querySelector("[data-cancel]").onclick = () => box.close();
   box.oncancel = (event) => { if (busy) event.preventDefault(); };
   addEventListener("beforeunload", (event) => { if (changed()) event.preventDefault(); });
-  const original = writing && written(writing);
 
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (busy) return;
+    if (adding) return say("The image is still being added. Try again in a moment.");
     if (!changed()) return say("Nothing has changed yet.");
-    if (!title.value.trim() || !(writing ? writing.textContent : text.value).trim()) return say("It needs a title and some writing.");
+    if (!title.value.trim() || !firstParagraph(editor.html())) return say("It needs a title and some writing.");
     if (!(await unlock())) return;
     busy = true;
     const controls = [...form.elements];
     controls.forEach((c) => { c.disabled = true; });
-    if (writing) writing.contentEditable = "false";
+    editor.lock(true);
     try {
       say("Publishing…");
       const { message, change } = send({
         title: oneLine(title.value),
-        text: !writing ? text.value : written(writing) === original ? now.article : written(writing),
+        html: editor.html(),
+        pictures,
         photo: photo.files.length ? await shrink(photo.files[0], longest) : null,
         keepPhoto: Boolean(kept),
       });
       const files = await publish(message, change);
-      if (!now.title) form.reset();
+      if (!now.title) { form.reset(); editor.reset(); }
       photo.onchange();
       published = contents();
       say("Published. The website takes about a minute to update, and this page will refresh when it has.");
@@ -566,7 +736,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     } finally {
       busy = false;
       controls.forEach((c) => { c.disabled = false; });
-      if (writing) writing.contentEditable = "true";
+      editor.lock(false);
     }
   };
 
@@ -619,7 +789,7 @@ function pick(name, items, open) {
 
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z M14.4 6.2l3.4 3.4" /></svg>';
 
-function addButtons(section, { add, edit, items }) {
+function addButtons(place, { add, edit, items }) {
   const tools = document.createElement("span");
   tools.className = "edit-tools";
   const button = (className, name, html, onclick) => {
@@ -650,7 +820,7 @@ function addButtons(section, { add, edit, items }) {
   }
   const fresh = entryWindow(add, (entry) => ({ message: `Add "${entry.title}"`, change: (repo) => add.change(repo, entry) }));
   button("edit-plus", add.name, "+", fresh.show);
-  section.append(tools);
+  place.append(tools);
 }
 
 // Wait until the website serves every page that was changed. This also replaces the browser's own older copies.
@@ -675,24 +845,22 @@ style.href = new URL("../css/edit.css", import.meta.url);
 style.onload = () => {
   const pagePath = `${(location.pathname.split("/").pop() || "index").replace(/\.html$/, "")}.html`;
   const links = (place, title) => [...document.querySelectorAll(place)].map((a) => ({ path: a.getAttribute("href"), title: (title ? a.querySelector(title) : a).textContent }));
-  for (const section of document.querySelectorAll(".section-label")) {
-    const name = section.textContent.trim();
-    if (name === "Selected Work") {
-      const form = { textLabel: "Description", rows: 5, longest: 800 };
-      addButtons(section, {
-        items: links("a.work-item", "h3"),
-        add: { ...form, name: "New entry", change: addWork },
-        edit: { ...form, name: "Edit entry", open: openWork, change: changeWork },
-      });
-    }
-    if (name === "Posts") {
-      const form = { textLabel: "Writing", rows: 14, longest: 1600, square: true };
-      addButtons(section, {
-        items: links(".post-list a"),
-        add: { ...form, name: "New post", change: (repo, entry) => addPost(repo, entry, pagePath) },
-        edit: { ...form, name: "Edit post", open: (read, path) => openPost(read, path, pagePath), change: (repo, path, old, entry) => changePost(repo, path, pagePath, old, entry) },
-      });
-    }
+  const work = [...document.querySelectorAll(".section-label")].find((label) => label.textContent.trim() === "Selected Work");
+  if (work) {
+    const form = { textLabel: "Description", note: "The home page shows the first paragraph, and the entry’s own page shows all of it.", rows: 5, longest: 800 };
+    addButtons(work, {
+      items: links("a.work-item", "h3"),
+      add: { ...form, name: "New entry", change: addWork },
+      edit: { ...form, name: "Edit entry", open: openWork, change: changeWork },
+    });
+  }
+  if (document.querySelector(".post-list")) {
+    const form = { textLabel: "Description", rows: 10, longest: 1600, square: true };
+    addButtons(document.querySelector(".page-header"), {
+      items: links(".post-list a"),
+      add: { ...form, name: "New post", change: (repo, entry) => addPost(repo, entry, pagePath) },
+      edit: { ...form, name: "Edit post", open: (read, path) => openPost(read, path, pagePath), change: (repo, path, old, entry) => changePost(repo, path, pagePath, old, entry) },
+    });
   }
 };
 document.head.append(style);

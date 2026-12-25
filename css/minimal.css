@@ -47,6 +47,22 @@ body {
 .page-header a.back:hover { color: #111; }
 .page-header a.back.arrow { font-size: 1.3rem; color: #111; }
 
+/* Small icon in a section header that opens the live app. */
+.page-header a.app-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.9rem;
+  color: #999;
+  vertical-align: middle;
+}
+.page-header a.app-link:hover { color: #111; }
+.page-header a.app-link svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: currentColor;
+  display: block;
+}
+
 /* Sections */
 .section {
   margin-bottom: 3rem;
