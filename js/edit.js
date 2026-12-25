@@ -466,13 +466,13 @@ function newPicture(src) {
 }
 
 // A text box with a place below it to add pictures. "add" gets the pictures and the block.
-function writingBlock(field, hint, add) {
+function writingBlock(field, add) {
   const block = document.createElement("div");
   block.className = "edit-block";
   block.innerHTML = `
     <label class="edit-photo edit-add">
       <input type="file" accept="image/*" multiple />
-      <span><b>+ Add image</b> ${hint}</span>
+      <span>+ Add image</span>
     </label>`;
   block.prepend(field);
   const input = block.querySelector("input");
@@ -486,7 +486,6 @@ function writingBlock(field, hint, add) {
 
 // The text boxes for writing something new hold plain text.
 const plainBoxes = ({ textLabel, rows }) => ({
-  hint: "Drop it here, or click to choose one",
   start: () => [textArea(textLabel, rows)],
   empty: () => textArea(textLabel, 5),
   splitAt: () => [],
@@ -524,7 +523,6 @@ function pageBoxes({ textLabel, article, base }) {
     return written(all);
   };
   const boxes = {
-    hint: "Goes below the paragraph you are in. Drop it here, or click to choose one",
     start() {
       const parts = [];
       let field = writingBox("", base, textLabel);
@@ -562,7 +560,7 @@ function pageBoxes({ textLabel, article, base }) {
 // Text boxes with pictures between them. Each picture brings a new text box below it.
 function blockEditor(boxes, add) {
   const element = document.createElement("div");
-  const block = (field) => writingBlock(field, boxes.hint, add);
+  const block = (field) => writingBlock(field, add);
   const fieldIn = (child) => child.querySelector("textarea, .edit-writing");
   element.onclick = (event) => {
     if (!event.target.matches(".post-image .edit-remove")) return;
@@ -656,7 +654,6 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     <form>
       <h2>${name}</h2>
       <label class="edit-label">Title <input name="title" autocomplete="off" required /></label>
-      <div class="edit-label">${textLabel}</div>
       <div class="edit-label edit-cover-label">Cover photo</div>
       <label class="edit-photo edit-cover${square ? " square" : ""}">
         <input name="photo" type="file" accept="image/*" />
@@ -664,6 +661,8 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
         <span></span>
       </label>
       <button type="button" class="edit-remove edit-cover-remove" hidden>Remove cover photo</button>
+      <div class="edit-label">${textLabel}</div>
+      <div data-writing></div>
       <p class="edit-status" role="status"></p>
       <div class="edit-buttons"><button type="button" data-cancel>Cancel</button><button>Publish</button></div>
     </form>`);
@@ -699,7 +698,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
 
   const editor = blockEditor(now.article === undefined ? plainBoxes({ textLabel, rows }) : pageBoxes({ textLabel, ...now }), addPictures);
   box.classList.add("wide");
-  box.querySelector("div.edit-label").after(editor.element);
+  box.querySelector("[data-writing]").replaceWith(editor.element);
   title.value = now.title ?? "";
   let kept = now.photo;
   let busy = false;
@@ -709,7 +708,7 @@ function entryWindow({ name, textLabel, rows, longest, square }, send, now = {})
     const shown = photo.files.length ? URL.createObjectURL(photo.files[0]) : kept;
     preview.hidden = remove.hidden = !shown;
     if (shown) preview.src = shown;
-    drop.querySelector("span").textContent = shown ? "Drop another cover photo here, or click to choose one" : "Drop a cover photo here, or click to choose one";
+    drop.querySelector("span").textContent = shown ? "Change image" : "+ Add image";
   };
   photo.onchange();
   remove.onclick = () => { photo.value = ""; kept = null; photo.onchange(); };
