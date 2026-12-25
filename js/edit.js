@@ -651,13 +651,13 @@ function written(box) {
 
 // The window for writing an entry. "now" is what the entry has already, if it is being changed.
 // "send" gets what was written and gives back the name of the commit and the change to make.
-function entryWindow({ name, textLabel, note = "", rows, longest, square }, send, now = {}) {
+function entryWindow({ name, textLabel, rows, longest, square }, send, now = {}) {
   const box = dialog(`
     <form>
       <h2>${name}</h2>
-      <label>Title <input name="title" autocomplete="off" required /></label>
-      <div class="edit-label">${textLabel}${note && `. ${note}`}</div>
-      <div class="edit-label edit-cover-label">Cover photo (optional)</div>
+      <label class="edit-label">Title <input name="title" autocomplete="off" required /></label>
+      <div class="edit-label">${textLabel}</div>
+      <div class="edit-label edit-cover-label">Cover photo</div>
       <label class="edit-photo edit-cover${square ? " square" : ""}">
         <input name="photo" type="file" accept="image/*" />
         <img alt="" hidden />
@@ -699,7 +699,7 @@ function entryWindow({ name, textLabel, note = "", rows, longest, square }, send
 
   const editor = blockEditor(now.article === undefined ? plainBoxes({ textLabel, rows }) : pageBoxes({ textLabel, ...now }), addPictures);
   box.classList.add("wide");
-  box.querySelector(".edit-label").after(editor.element);
+  box.querySelector("div.edit-label").after(editor.element);
   title.value = now.title ?? "";
   let kept = now.photo;
   let busy = false;
@@ -885,7 +885,7 @@ style.onload = () => {
   const links = (place, title) => [...document.querySelectorAll(place)].map((a) => ({ path: a.getAttribute("href"), title: (title ? a.querySelector(title) : a).textContent }));
   const work = [...document.querySelectorAll(".section-label")].find((label) => label.textContent.trim() === "Selected Work");
   if (work) {
-    const form = { textLabel: "Description", note: "The home page shows the first paragraph, and the entry’s own page shows all of it.", rows: 5, longest: 800 };
+    const form = { textLabel: "Description", rows: 5, longest: 800 };
     addButtons(work, {
       items: links("a.work-item", "h3"),
       add: { ...form, name: "New entry", change: addWork },
