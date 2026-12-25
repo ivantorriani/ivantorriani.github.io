@@ -484,84 +484,122 @@ function writingBlock(field, hint, add) {
   return block;
 }
 
-// For writing something new: text boxes with pictures between them. Each picture brings a new text box below it.
-function blockEditor({ textLabel, rows }, add) {
-  const element = document.createElement("div");
-  const textBlock = (size) => {
-    const field = document.createElement("textarea");
-    field.rows = size;
-    field.setAttribute("aria-label", textLabel);
-    return writingBlock(field, "Drop it here, or click to choose one", add);
+// The text boxes for writing something new hold plain text.
+const plainBoxes = ({ textLabel, rows }) => ({
+  hint: "Drop it here, or click to choose one",
+  start: () => [textArea(textLabel, rows)],
+  empty: () => textArea(textLabel, 5),
+  splitAt: () => [],
+  join(above, below) { above.value = [above.value, below.value].filter((text) => text.trim()).join("\n\n"); },
+  focus(field) { field.focus(); },
+  html: (parts) => parts.map((part) => {
+    if (part.matches("figure")) return postImage(part.querySelector("img").src);
+    return part.value.trim() && paragraphs(part.value);
+  }).filter(Boolean).join("\n"),
+});
+
+function textArea(label, rows) {
+  const field = document.createElement("textarea");
+  field.rows = rows;
+  field.setAttribute("aria-label", label);
+  return field;
+}
+
+// The text boxes for changing something show the writing as on its page, because it can have tables, diagrams and links.
+function pageBoxes({ textLabel, article, base }) {
+  let cursor = null; // the paragraph it was last in
+  const lineOf = (node, field) => {
+    while (node && node.parentNode !== field) node = node.parentNode;
+    return node;
   };
-  const field = (block) => block.querySelector("textarea");
+  document.addEventListener("selectionchange", () => {
+    const { anchorNode } = getSelection();
+    const field = (anchorNode?.nodeType === Node.TEXT_NODE ? anchorNode.parentElement : anchorNode)?.closest?.(".edit-writing");
+    cursor = (field && lineOf(anchorNode, field)) ?? cursor;
+  });
+  const blank = (node) => !node.textContent.trim() && (node.nodeType === Node.TEXT_NODE || (node.nodeName === "P" && !node.querySelector("img, video, svg")));
+  const together = (parts) => {
+    const all = document.createElement("article");
+    for (const part of parts) all.append(...(part.matches("figure") ? [part.cloneNode(true)] : part.cloneNode(true).childNodes));
+    return written(all);
+  };
+  const boxes = {
+    hint: "Goes below the paragraph you are in. Drop it here, or click to choose one",
+    start() {
+      const parts = [];
+      let field = writingBox("", base, textLabel);
+      for (const node of [...writingBox(article, base, textLabel).childNodes]) {
+        if (node.nodeName === "FIGURE" && node.matches(".post-image")) {
+          if (field.childNodes.length || !parts.length) parts.push(field.childNodes.length ? field : boxes.empty());
+          parts.push(node);
+          field = writingBox("", base, textLabel);
+        } else if (field.childNodes.length || !blank(node)) field.append(node);
+      }
+      return [...parts, field.childNodes.length ? field : boxes.empty()];
+    },
+    empty: () => writingBox("<p><br></p>", base, textLabel),
+    // What comes after the paragraph that the picture goes below.
+    splitAt(field, target) {
+      const line = lineOf(target, field) ?? (cursor?.parentNode === field ? cursor : null);
+      const rest = [];
+      for (let node = line?.nextSibling; node; node = node.nextSibling) rest.push(node);
+      return rest.every(blank) ? [] : rest;
+    },
+    join(above, below) { above.append(...[...below.childNodes].filter((node) => !blank(node))); },
+    focus(field) {
+      field.focus();
+      if (field.firstChild) getSelection().collapse(field.firstChild, 0);
+    },
+    html(parts) {
+      const now = together(parts);
+      return now === original ? article : now;
+    },
+  };
+  const original = together(boxes.start());
+  return boxes;
+}
+
+// Text boxes with pictures between them. Each picture brings a new text box below it.
+function blockEditor(boxes, add) {
+  const element = document.createElement("div");
+  const block = (field) => writingBlock(field, boxes.hint, add);
+  const fieldIn = (child) => child.querySelector("textarea, .edit-writing");
   element.onclick = (event) => {
-    if (!event.target.matches(".edit-remove")) return;
+    if (!event.target.matches(".post-image .edit-remove")) return;
     const figure = event.target.closest("figure");
     const [above, below] = [figure.previousElementSibling, figure.nextElementSibling];
     figure.remove();
-    if (!above.matches(".edit-block") || !below.matches(".edit-block")) return; // another picture is next to it
-    field(above).value = [field(above).value, field(below).value].filter((text) => text.trim()).join("\n\n");
+    if (!above?.matches(".edit-block") || !below?.matches(".edit-block")) return; // another picture is next to it
+    boxes.join(fieldIn(above), fieldIn(below));
     below.remove();
-    field(above).focus();
+    fieldIn(above).focus();
   };
   const editor = {
     element,
-    html: () => [...element.children].map((child) => {
-      if (child.matches("figure")) return postImage(child.querySelector("img").src);
-      return field(child).value.trim() && paragraphs(field(child).value);
-    }).filter(Boolean).join("\n"),
-    insert(figures, block) {
-      const next = textBlock(5);
-      block.after(...figures, next);
-      field(next).focus();
+    html: () => boxes.html([...element.children].map((child) => (child.matches("figure") ? child : fieldIn(child)))),
+    insert(figures, above, target) {
+      const rest = boxes.splitAt(fieldIn(above), target);
+      const field = boxes.empty();
+      field.append(...rest);
+      above.after(...figures, block(field));
+      boxes.focus(field);
+      field.closest(".edit-block").scrollIntoView({ block: "nearest" });
     },
-    lock() {},
-    reset: () => element.replaceChildren(textBlock(rows)),
+    lock(locked) { element.querySelectorAll(".edit-writing").forEach((field) => { field.contentEditable = String(!locked); }); },
+    reset() { element.replaceChildren(...boxes.start().map((part) => (part.matches("figure") ? part : block(part)))); },
   };
   editor.reset();
   return editor;
 }
 
-// For changing something: one box, with the pictures inside it.
-function pageEditor({ article, base }, add) {
-  const writing = writingBox(article, base);
-  const original = written(writing);
-  let cursor = null; // the paragraph it was last in
-  const lineOf = (node) => {
-    while (node && node.parentNode !== writing) node = node.parentNode;
-    return node;
-  };
-  document.addEventListener("selectionchange", () => { cursor = lineOf(getSelection().anchorNode) ?? cursor; });
-  writing.addEventListener("click", (event) => {
-    if (event.target.matches(".post-image .edit-remove")) event.target.closest("figure").remove();
-  });
-  return {
-    element: writingBlock(writing, "Goes below the paragraph you are in. Drop it here, or click to choose one", add),
-    html: () => (written(writing) === original ? article : written(writing)),
-    insert(figures, block, target) {
-      const line = document.createElement("p");
-      line.append(document.createElement("br"));
-      const after = lineOf(target) ?? (cursor?.parentNode === writing ? cursor : writing.lastChild);
-      if (after?.nodeName === "P" && after.className) line.className = after.className;
-      if (after) after.after(...figures, line);
-      else writing.append(...figures, line);
-      writing.focus();
-      getSelection().collapse(line, 0);
-      line.scrollIntoView({ block: "nearest" });
-    },
-    lock(locked) { writing.contentEditable = String(!locked); },
-    reset() {},
-  };
-}
-
 // The writing of an existing post, shown as on its page, so that its tables, diagrams and photos stay in place.
-function writingBox(html, base) {
+function writingBox(html, base, label) {
   const box = document.createElement("article");
   box.className = "edit-writing";
   box.contentEditable = "true";
   box.setAttribute("role", "textbox");
   box.setAttribute("aria-multiline", "true");
-  box.setAttribute("aria-label", "Writing");
+  box.setAttribute("aria-label", label);
   const template = document.createElement("template");
   template.innerHTML = html;
   for (const media of template.content.querySelectorAll("[src]")) { // addresses in a post start from the post's own folder
@@ -659,7 +697,7 @@ function entryWindow({ name, textLabel, note = "", rows, longest, square }, send
     }
   }
 
-  const editor = now.article === undefined ? blockEditor({ textLabel, rows }, addPictures) : pageEditor(now, addPictures);
+  const editor = blockEditor(now.article === undefined ? plainBoxes({ textLabel, rows }) : pageBoxes({ textLabel, ...now }), addPictures);
   box.classList.add("wide");
   box.querySelector(".edit-label").after(editor.element);
   title.value = now.title ?? "";

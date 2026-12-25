@@ -28,7 +28,7 @@
 .edit .post-image img { display: block; max-width: 100%; max-height: 20rem; margin: 0 auto; border: 1px solid #eee; }
 .edit .post-image .edit-remove { margin: 0.5rem auto 0; }
 .edit.wide { width: min(48rem, calc(100vw - 2rem)); }
-.edit-writing { max-height: 55vh; overflow: auto; margin-bottom: 1.2rem; padding: 0.8rem 1rem; border: 1px solid #ccc; }
+.edit-writing { min-height: 7rem; max-height: 55vh; overflow: auto; margin-bottom: 1.2rem; padding: 0.8rem 1rem; border: 1px solid #ccc; }
 .edit-writing:focus { outline: 2px solid #06f; outline-offset: 2px; }
 .edit-list { list-style: none; margin-bottom: 1.4rem; border-top: 1px solid #eee; }
 .edit-list button { display: block; width: 100%; padding: 0.8rem 0; border: 0; border-bottom: 1px solid #eee; background: none; color: #111; font: 1rem/1.4 Georgia, serif; text-align: left; cursor: pointer; }
