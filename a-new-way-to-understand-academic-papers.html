@@ -7,6 +7,7 @@
   <meta name="description" content="I've never been able to understand academic papers, and it's ever more important in this new conceptual era of coding to understand written literature, so I created a Hugging Face model that makes academic papers understandable." />
   <link rel="stylesheet" href="css/minimal.css" />
   <link rel="icon" href="icon_2.png" type="image/x-icon" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
 </head>
 <body>
 
@@ -19,6 +20,27 @@
 
     <div class="section">
       <p class="intro-text">I've never been able to understand academic papers, and it's ever more important in this new conceptual era of coding to understand written literature, so I created a Hugging Face model that makes academic papers understandable.</p>
+    </div>
+
+    <div class="section">
+    <article>
+      <figure class="post-photo">
+        <img src="photos/a-new-way-to-understand-academic-papers/paper.jpg" alt="A New Way to Understand Academic Papers" />
+      </figure>
+      <p>The motivation began with wanting to be able to understand academic papers. When I had read academic papers in the past, it was almost impossible to understand the jargon and technical terminology, so naturally I had to rely on AI. Unfortunately, I always struggled to understand the AI's writing as well; it didn't logically group paragraphs or sentences, it re-used complicated terminology I struggled with in the first place, and the entire situation became an pretty exhausting back and forth conversation where I was diving in rabbit holes rather than understand the paper.</p>
+      <p>Therefore, I set out to build a new model that could summarize academic papers for me. I decided to go this route rather than a well thought out prompt so that I could own the model locally and not rely on API costs.</p>
+      <figure class="post-image">
+        <img src="photos/a-new-way-to-understand-academic-papers/a-new-way-to-understand-academic-papers-image.jpg" alt="A New Way to Understand Academic Papers" />
+      </figure>
+      <p>I gathered 459 eLife, a non-profit biomedical research journal, mainly for their open licensing that allowed me to upload the dataset for a more professional writeup. Then, I used Qwen model to write the summaries, which was prompted to specifically organize summaries under Goal, Context, Summary and Conclusion sections. The goal and context summaries would provide the past me that struggled to understand papers with the needed high-level overview to comprehend the big picture. The summary and conclusion section could quickly communicate the outcome of the project so that I could again understand the big picture before diving into the specifics. Even more, I added instructions about jargon and technical language, where any words that are suspiciously hard to understand are flagged and addressed immediately, in order to stop the back and forth I had issues with.</p>
+      <p>In addition to prompting the format, I also prompted the writing style. I had a deep research agent gather tons of Hemingway books, an author who is known for his minimalist style, and emulate the writing. It can be seen throughout the output examples that sentences are short and to the point.</p>
+      <p>After checking the papers for accuracy and stylism, I ran training.</p>
+      <figure class="post-image">
+        <img src="photos/a-new-way-to-understand-academic-papers/a-new-way-to-understand-academic-papers-image-2.jpg" alt="A New Way to Understand Academic Papers" />
+      </figure>
+      <p>I used an architecture called LoRA in order to fine-tune the existing Qwen model. To explain, the Qwen model consists of about 4 billion weights, which exceeds the T4 usage available on Google Colab. Using LoRA, I can target a smaller amount of roughly 34 million add-on weights. This actually killed three birds with one stone because not only could I train without buying excessive compute units, but I could also not risk damaging the model's original knowledge base by interfering with all 4 billion of the weights, and still achieve the structure and style that were the entire point of the project.</p>
+      <p>The next steps are to test this model against frontier models with the same prompt. Obviously, the goal is not to do better than these models, but as a proof of concept demonstrate that similar results can be achieved without as much resources.</p>
+    </article>
     </div>
 
     <div class="section">
