@@ -24,30 +24,40 @@ body { --edge: clamp(.75rem, 3vmin, 2rem); --icon: 44px; }
 .paper:hover .card { transform: translateY(-3px); }
 .paper.flipped .card { transform: rotateY(180deg); }
 
-/* The summary: an A4 sheet with 1.5 inch margins and both edges of the text straight. */
+/* The summary: two A4 pages, one above the other. The first is cut to the screen, so the second shows below it. */
 #sheet {
-  width: min(210mm, 100vw - 2rem); max-height: calc(100dvh - 3rem); margin: auto; border: 0;
-  overflow-y: auto; overscroll-behavior: contain; background: #fff; color: #000; box-shadow: 0 0 2rem rgb(0 0 0 / 30%);
+  --gap: 1.25rem;
+  width: calc(210mm + 2 * var(--gap)); max-width: 100vw; height: 100dvh; max-height: none; margin: auto; padding: var(--gap); border: 0;
+  overflow-y: auto; overscroll-behavior: contain; background: none; color: #000;
 }
-#sheet::backdrop { background: rgb(255 255 255 / 80%); }
+#sheet::backdrop { background: rgb(255 255 255 / 96%); }
 #close {
-  position: sticky; top: .5rem; float: right; width: 2.5rem; height: 2.5rem; margin: .5rem .5rem 0 0;
+  position: sticky; z-index: 1; top: 0; float: right; width: 2.5rem; height: 2.5rem; margin: .5rem .5rem -3rem 0;
   border: 0; background: none; color: #000; font: 1.75rem/1 "Times New Roman", Times, serif; cursor: pointer;
 }
-#text {
-  padding: 1in 1.5in; font-weight: 400; -webkit-text-stroke: .2px #000;
+/* 1.5 inch margins, with both edges of the text straight. */
+.page {
+  padding: 1in 1.5in; background: #fff; box-shadow: 0 0 1.1rem rgb(0 0 0 / 25%); -webkit-text-stroke: .2px #000;
   text-align: justify; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
 }
-#text h2, #text h3 { font: inherit; text-align: left; hyphens: manual; -webkit-hyphens: manual; }
-#text h2 { margin-bottom: 1.5rem; }
-#text h3 { margin: 1.5rem 0 .4rem; font-style: italic; }
-#text p + p, #text li + li { margin-top: .7rem; }
-#text ul { list-style: none; }
-#text li::before { content: "•\00a0\00a0"; } /* Inside the text, so the left edge stays straight. */
-#text .source { margin-top: 2rem; }
-#text a { color: inherit; }
+.page + .page { margin-top: var(--gap); }
+.cover {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem;
+  height: min(297mm, 100dvh - 5rem); min-height: 26rem; text-align: center; hyphens: manual; -webkit-hyphens: manual;
+}
+.cover h2 { font-size: 18pt; font-weight: bold; line-height: 1.25; text-wrap: balance; -webkit-text-stroke: 0; }
+.cover img { display: block; width: 2in; height: 2in; }
+.page h3 { margin: 1.5rem 0 .4rem; font: inherit; font-weight: bold; -webkit-text-stroke: 0; }
+.page h3:first-child { margin-top: 0; }
+.page p + p, .page li + li { margin-top: .7rem; }
+.page ul { list-style: none; }
+.page li::before { content: "•\00a0\00a0"; } /* Inside the text, so the left edge stays straight. */
+.page .source { margin-top: 2rem; }
+.page a { color: inherit; }
 
 @media (max-width: 700px) {
-  #text { padding: 3rem 1.5rem 2rem; }
+  #sheet { --gap: .75rem; }
+  .page { padding: 3rem 1.5rem 2rem; }
+  .cover h2 { font-size: 15pt; }
 }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }

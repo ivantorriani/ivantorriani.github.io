@@ -1,4 +1,4 @@
-// Click a paper: it flips over, then its summary grows out of it. Closing the summary turns the paper back.
+// Click a paper: it flips over, then a title page and its summary grow out of it. Closing the summary turns the paper back.
 const sheet = document.getElementById("sheet");
 const text = document.getElementById("text");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -13,18 +13,22 @@ async function show(paper) {
   await new Promise((done) => setTimeout(done, flip));
   text.replaceChildren(document.getElementById(`summary-${paper.dataset.id}`).content.cloneNode(true));
   sheet.addEventListener("close", () => paper.classList.remove("flipped"), { once: true });
+  sheet.setAttribute("aria-label", text.querySelector("h2").textContent);
   sheet.showModal();
   flipping = false;
   sheet.scrollTop = 0;
   if (still.matches) return;
-  const from = card.getBoundingClientRect(), to = sheet.getBoundingClientRect();
-  const x = from.x + from.width / 2 - to.x - to.width / 2, y = from.y + from.height / 2 - to.y - to.height / 2;
+  // Grow the first page out of the card. The scaling is around the middle of the sheet, hence the offsets.
+  const from = card.getBoundingClientRect(), page = text.querySelector(".page").getBoundingClientRect(), all = sheet.getBoundingClientRect();
+  const middle = (box) => [box.x + box.width / 2, box.y + box.height / 2];
+  const scale = [from.width / page.width, from.height / page.height];
+  const move = [0, 1].map((i) => middle(from)[i] - middle(all)[i] - scale[i] * (middle(page)[i] - middle(all)[i]));
   sheet.animate([
-    { transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+    { transform: `translate(${move[0]}px, ${move[1]}px) scale(${scale[0]}, ${scale[1]})` },
     { transform: "none" },
   ], { duration: 350, easing: "ease-out" });
 }
 
 for (const paper of document.querySelectorAll(".paper")) paper.addEventListener("click", () => show(paper));
 document.getElementById("close").addEventListener("click", () => sheet.close());
-sheet.addEventListener("click", (event) => { if (event.target === sheet) sheet.close(); }); // outside the sheet
+sheet.addEventListener("click", (event) => { if (event.target === sheet) sheet.close(); }); // outside the pages
