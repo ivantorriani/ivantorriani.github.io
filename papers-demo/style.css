@@ -49,10 +49,8 @@ body { --edge: clamp(.75rem, 3vmin, 2rem); --icon: 44px; }
 .cover img { display: block; width: 2in; height: 2in; }
 .page h3 { margin: 1.5rem 0 .4rem; font: inherit; font-weight: bold; -webkit-text-stroke: 0; }
 .page h3:first-child { margin-top: 0; }
-.page p + p, .page li + li { margin-top: .7rem; }
-.page ul { list-style: none; }
-.page li::before { content: "•\00a0\00a0"; } /* Inside the text, so the left edge stays straight. */
-.page .source { margin-top: 2rem; }
+.page p + p { margin-top: .7rem; }
+.page p.source { margin-top: 2rem; }
 .page a { color: inherit; }
 
 @media (max-width: 700px) {
