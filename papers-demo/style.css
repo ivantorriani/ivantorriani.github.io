@@ -1,0 +1,53 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #fff; color: #000; font: 11pt/1.45 "Times New Roman", Times, serif; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 2px solid #06f; outline-offset: 3px; }
+
+body { --edge: clamp(.75rem, 3vmin, 2rem); --icon: 44px; }
+#home { display: block; width: var(--icon); height: var(--icon); margin: var(--edge) auto 0; }
+#home img { display: block; }
+
+/* Four rows of five A4 pages, as large as they can be with all twenty on one screen. */
+#papers {
+  --down: 2.2vmin; --across: 3vmin; --room: calc(100dvh - var(--icon) - var(--edge)); /* below the icon */
+  --tall: min((var(--room) - 2 * var(--edge) - 3 * var(--down)) / 4, (100vw - 2 * var(--edge) - 4 * var(--across)) / 5 * 297 / 210);
+  display: grid; grid-template: repeat(4, var(--tall)) / repeat(5, calc(var(--tall) * 210 / 297));
+  gap: var(--down) var(--across); place-content: center; height: var(--room); list-style: none;
+}
+.paper { display: block; width: 100%; border: 0; background: none; perspective: 1200px; cursor: pointer; }
+.card { display: block; position: relative; transform-style: preserve-3d; transition: transform .6s ease-in-out; }
+.front, .back {
+  display: block; width: 100%; height: auto; aspect-ratio: 210 / 297; object-fit: contain; background: #fff;
+  box-shadow: 0 0 .6rem rgb(0 0 0 / 18%); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.paper:hover .card { transform: translateY(-3px); }
+.paper.flipped .card { transform: rotateY(180deg); }
+
+/* The summary: an A4 sheet with 1.5 inch margins and both edges of the text straight. */
+#sheet {
+  width: min(210mm, 100vw - 2rem); max-height: calc(100dvh - 3rem); margin: auto; border: 0;
+  overflow-y: auto; overscroll-behavior: contain; background: #fff; color: #000; box-shadow: 0 0 2rem rgb(0 0 0 / 30%);
+}
+#sheet::backdrop { background: rgb(255 255 255 / 80%); }
+#close {
+  position: sticky; top: .5rem; float: right; width: 2.5rem; height: 2.5rem; margin: .5rem .5rem 0 0;
+  border: 0; background: none; color: #000; font: 1.75rem/1 "Times New Roman", Times, serif; cursor: pointer;
+}
+#text {
+  padding: 1in 1.5in; font-weight: 400; -webkit-text-stroke: .2px #000;
+  text-align: justify; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
+}
+#text h2, #text h3 { font: inherit; text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+#text h2 { margin-bottom: 1.5rem; }
+#text h3 { margin: 1.5rem 0 .4rem; font-style: italic; }
+#text p + p, #text li + li { margin-top: .7rem; }
+#text ul { list-style: none; }
+#text li::before { content: "•\00a0\00a0"; } /* Inside the text, so the left edge stays straight. */
+#text .source { margin-top: 2rem; }
+#text a { color: inherit; }
+
+@media (max-width: 700px) {
+  #text { padding: 3rem 1.5rem 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
